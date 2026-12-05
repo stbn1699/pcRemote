@@ -17,7 +17,8 @@ public sealed class RemoteHub
 
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
     private readonly ConcurrentDictionary<Guid, Client> _clients = new();
-    private readonly ConcurrentDictionary<string, Action> _actions = new();
+    private readonly ConcurrentDictionary<string, Action<string?>> _actions = new();
+    private readonly ConcurrentDictionary<string, Func<string, CancellationToken, Task<object>>> _searches = new();
     private int _lastVolume = -1;
     private object _screen = Screens.Home();
 
@@ -36,7 +37,15 @@ public sealed class RemoteHub
     }
 
     /// <summary>Associe une action (envoyée par un bouton du téléphone) à ce qu'elle fait sur le PC.</summary>
-    public void Register(string action, Action handler) => _actions[action] = handler;
+    public void Register(string action, Action handler) => _actions[action] = _ => handler();
+
+    /// <summary>Action qui reçoit une valeur choisie sur le téléphone (ex. l'identifiant de la vidéo touchée).</summary>
+    public void Register(string action, Action<string?> handler) => _actions[action] = handler;
+
+    /// <summary>Recherche proposée au téléphone (ex. "youtube") : servie par /api/search/{name}?q=...</summary>
+    public void RegisterSearch(string name, Func<string, CancellationToken, Task<object>> search) => _searches[name] = search;
+
+    public Func<string, CancellationToken, Task<object>>? GetSearch(string name) => _searches.GetValueOrDefault(name);
 
     /// <summary>Change l'écran affiché sur tous les téléphones (et celui des prochains qui se connectent).</summary>
     public async Task ShowScreenAsync(object screen)
@@ -87,12 +96,13 @@ public sealed class RemoteHub
 
     private async Task OnMessageAsync(string text, CancellationToken ct)
     {
-        string? action;
+        string? action, value = null;
         try
         {
             using var doc = JsonDocument.Parse(text);
             if (doc.RootElement.GetProperty("type").GetString() != "action") return;
             action = doc.RootElement.GetProperty("action").GetString();
+            if (doc.RootElement.TryGetProperty("value", out var v) && v.ValueKind == JsonValueKind.String) value = v.GetString();
         }
         catch (Exception) { return; }
 
@@ -102,7 +112,7 @@ public sealed class RemoteHub
             return;
         }
 
-        try { run(); }
+        try { run(value); }
         catch (Exception ex) { Console.WriteLine($"Erreur sur {action} : {ex.Message}"); }
 
         await BroadcastStateIfChangedAsync(ct, force: true);

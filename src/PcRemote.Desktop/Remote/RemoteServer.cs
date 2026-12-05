@@ -33,6 +33,20 @@ public sealed class RemoteServer(AppSettings settings, RemoteHub hub) : IAsyncDi
         app.MapGet("/apps/{file}", (string file) => Embedded($"apps/{file}", "image/svg+xml")); // icônes des applications
         app.MapGet("/ping", () => Results.Text("pcremote")); // l'app mobile s'en sert pour vérifier que le PC répond
 
+        // Recherche faite par le PC pour le téléphone (ex. vidéos YouTube). Réservée aux téléphones associés.
+        app.MapGet("/api/search/{name}", async (string name, HttpContext ctx) =>
+        {
+            if (!settings.IsValidToken(ctx.Request.Query["t"])) return Results.StatusCode(401);
+            if (hub.GetSearch(name) is not { } search) return Results.NotFound();
+            var query = ctx.Request.Query["q"].ToString().Trim();
+            if (query.Length is 0 or > 200) return Results.BadRequest();
+            try { return Results.Json(await search(query, ctx.RequestAborted)); }
+            catch (Exception ex) when (ex is System.Net.Http.HttpRequestException or TaskCanceledException or System.Text.Json.JsonException)
+            {
+                return Results.Problem("Recherche impossible pour le moment.", statusCode: 502);
+            }
+        });
+
         app.Map("/ws", async (HttpContext ctx) =>
         {
             if (!ctx.WebSockets.IsWebSocketRequest) { ctx.Response.StatusCode = 400; return; }

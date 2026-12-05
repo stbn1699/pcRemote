@@ -34,6 +34,7 @@ public partial class VolumeOsd : Window
     /// <summary>Icônes des actions, dessinées sur 24 × 24 (mêmes dessins que sur le téléphone). Filled : forme pleine.</summary>
     private static readonly Dictionary<string, (string Data, bool Filled)> Icons = new()
     {
+        ["play"] = ("M7 4.5 v15 l12.5 -7.5 z", true),
         ["playpause"] = ("M3 5.5 v13 l9 -6.5 z M14 5.5 h2.6 v13 H14 z M18.6 5.5 h2.6 v13 h-2.6 z", true),
         ["previous"] = ("M5 5 h2.6 v14 H5 z M19 5 v14 L8.5 12 z", true),
         ["next"] = ("M16.4 5 H19 v14 h-2.6 z M5 5 v14 l10.5 -7 z", true),

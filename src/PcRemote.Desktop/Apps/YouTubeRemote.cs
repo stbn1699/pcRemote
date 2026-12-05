@@ -23,6 +23,10 @@ public sealed class YouTubeRemote
         _hub = hub;
         hub.Register(App.OpenAction, Open);
 
+        // Recherche : faite par le PC, affichée sur le téléphone ; la vidéo touchée s'ouvre dans l'onglet YouTube.
+        hub.RegisterSearch(App.Id, async (query, ct) => await YouTubeSearch.SearchAsync(query, ct));
+        hub.Register($"{App.Id}.play", Play);
+
         // Raccourcis clavier de YouTube, et ce qu'on affiche à l'écran du PC pour chacun
         Shortcut("playpause", new("playpause", "Lecture / pause"), Keyboard.Key('K'));
         Shortcut("back5", new(null, "secondes", Text: "−5"), Keyboard.Left);
@@ -46,6 +50,13 @@ public sealed class YouTubeRemote
         BrowserTabs.FocusOrOpen(IsYouTube, Url);
     }
 
+    private void Play(string? videoId)
+    {
+        if (!YouTubeSearch.IsVideoId(videoId)) return; // on n'ouvre jamais une adresse venue d'ailleurs
+        BrowserTabs.OpenInTab(IsYouTube, $"https://www.youtube.com/watch?v={videoId}");
+        ActionDone?.Invoke(new ActionFeedback("play", "Nouvelle vidéo", Color: App.Color));
+    }
+
     private void Shortcut(string name, ActionFeedback feedback, ushort key, params ushort[] modifiers) => _hub.Register($"{App.Id}.{name}", () =>
     {
         // Si on a changé de fenêtre entre-temps, on revient d'abord sur YouTube (sans jamais taper dans une autre appli).
@@ -61,6 +72,7 @@ public sealed class YouTubeRemote
         title: App.Name,
         theme: App.Theme(),
         icon: App.Icon,
+        Ui.Search(App.Id, $"{App.Id}.play", "Rechercher sur YouTube"),
         Ui.Group("Lecture", icon: "play",
             Ui.Button("youtube.back5", "Reculer de 5 s", icon: "−5", repeat: true),
             Ui.Button("youtube.playpause", "Lecture / pause", svg: "playpause"),

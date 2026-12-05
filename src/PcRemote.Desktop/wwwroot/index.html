@@ -116,6 +116,41 @@
     background: linear-gradient(var(--bg), var(--bg)) padding-box, var(--accent-gradient) border-box;
     box-shadow: 0 0 22px color-mix(in srgb, var(--accent) 35%, transparent), 0 6px 16px rgba(0,0,0,.5); text-shadow: 0 2px 8px rgba(0,0,0,.6);
     transition: transform .12s cubic-bezier(.3,1.6,.6,1), background .12s; }
+  /* Recherche : une barre sur l'écran, qui ouvre un panneau plein écran avec la liste des résultats */
+  .searchbar { width:100%; max-width:340px; margin:0 auto; display:flex; align-items:center; gap:12px;
+    min-height:54px; padding:0 18px; border-radius:18px; border:1.5px solid transparent; color:var(--text); font:inherit; font-size:17px;
+    background: linear-gradient(var(--bg), var(--bg)) padding-box, linear-gradient(var(--edge), var(--edge)) border-box;
+    box-shadow: 0 8px 22px rgba(0,0,0,.5); touch-action:manipulation; transition: transform .12s; }
+  .searchbar span { opacity:.6; letter-spacing:.02em; }
+  .searchbar svg, .search-head svg { width:22px; height:22px; flex-shrink:0; }
+  .searchbar.pressed { transform:scale(.97); }
+  #search-panel { position:fixed; inset:0; z-index:10; background:var(--bg); display:flex; flex-direction:column;
+    padding: max(14px, env(safe-area-inset-top)) 14px 0; transform:translateY(100%); transition: transform .28s cubic-bezier(.2,.8,.2,1); }
+  #search-panel.open { transform:none; }
+  .search-head { display:flex; gap:10px; align-items:center; margin-bottom:12px; }
+  .search-field { flex:1; display:flex; align-items:center; gap:10px; padding:0 14px; min-height:50px; border-radius:16px;
+    border:1.5px solid transparent; background: linear-gradient(var(--bg), var(--bg)) padding-box, var(--accent-gradient) border-box; }
+  .search-field input { flex:1; min-width:0; border:0; outline:0; background:none; color:var(--text); font:inherit; font-size:17px; }
+  .search-field input::placeholder { color:var(--text); opacity:.45; }
+  .search-field input::-webkit-search-cancel-button { display:none; }
+  .search-close { border:0; background:none; color:var(--text); padding:8px; display:flex; opacity:.85; }
+  .search-close svg { width:26px; height:26px; }
+  .search-status { text-align:center; opacity:.6; padding:28px 12px; font-size:16px; }
+  .search-results { flex:1; overflow-y:auto; padding-bottom: max(16px, env(safe-area-inset-bottom)); -webkit-overflow-scrolling:touch; }
+  .result { display:flex; gap:12px; width:100%; padding:8px; margin-bottom:6px; border:0; border-radius:16px; background:none;
+    color:var(--text); font:inherit; text-align:left; align-items:flex-start; transition: background .15s, transform .1s; }
+  .result.pressed { background: color-mix(in srgb, var(--accent) 22%, transparent); transform:scale(.98); }
+  .thumb { position:relative; width:42%; flex-shrink:0; aspect-ratio:16/9; border-radius:10px; overflow:hidden; background:var(--surface); }
+  .thumb img { width:100%; height:100%; object-fit:cover; display:block; }
+  .thumb .len { position:absolute; right:5px; bottom:5px; padding:1px 5px; border-radius:5px; font-size:12px;
+    background:rgba(0,0,0,.8); color:#fff; font-family: system-ui, sans-serif; font-variant-numeric: tabular-nums; }
+  .thumb .len.live { background:var(--accent); font-weight:700; }
+  .result .meta { min-width:0; display:flex; flex-direction:column; gap:4px; padding-top:1px; }
+  .result .title { font-size:15px; line-height:1.25; display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; }
+  .result .sub { font-size:13px; opacity:.6; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .spinner { width:30px; height:30px; margin:0 auto 10px; border-radius:50%; border:3px solid rgba(255,255,255,.15);
+    border-top-color:var(--accent); animation: spin .8s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
   .dpad .ok.pressed { transform:scale(.93); background: var(--accent-gradient) border-box; }
 </style>
 </head>
@@ -177,8 +212,8 @@
       else if (msg.type === 'state') { Object.assign(state, msg.values); refreshBindings(); }
     };
   }
-  function send(action) {
-    if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ type: 'action', action }));
+  function send(action, value) {
+    if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(value === undefined ? { type: 'action', action } : { type: 'action', action, value }));
   }
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible' && (!ws || ws.readyState > 1)) connect();
@@ -200,6 +235,7 @@
     document.title = screen.title || 'PC Remote';
 
     bindings.length = 0;
+    closeSearch();
     root.replaceChildren(...(screen.items || []).map(build).filter(Boolean));
     refreshBindings();
   }
@@ -228,6 +264,7 @@
     fullscreen: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>',
     cinema: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M2 9.5h20M2 14.5h20" opacity=".45"/></svg>',
     captions: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="5" width="19" height="14" rx="2.5"/><path d="M10.5 10.2a2.2 2.2 0 1 0 0 3.6M17.5 10.2a2.2 2.2 0 1 0 0 3.6"/></svg>',
+    search: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg>',
     back: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg>',
     apps: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/></svg>',
     volume: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/><path d="M19.5 5.5a9 9 0 0 1 0 13"/></svg>',
@@ -311,6 +348,18 @@
       attachPress(el, item);
       return el;
     },
+    search(item) {
+      const el = document.createElement('button');
+      el.className = 'searchbar';
+      el.innerHTML = icons.search;
+      const span = document.createElement('span');
+      span.textContent = item.placeholder || 'Rechercher';
+      el.append(span);
+      el.addEventListener('click', () => openSearch(item));
+      el.addEventListener('pointerdown', () => el.classList.add('pressed'));
+      ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => el.addEventListener(ev, () => el.classList.remove('pressed')));
+      return el;
+    },
     row(item) {
       const el = document.createElement('div');
       el.className = 'row';
@@ -342,6 +391,118 @@
       return el;
     },
   };
+
+  // ---------- Recherche (panneau plein écran) ----------
+  // La recherche est faite par le PC (/api/search/...) ; toucher un résultat envoie son identifiant au PC.
+  const searchCache = {}; // dernière recherche de chaque type, retrouvée en rouvrant le panneau
+  let searchPanel = null;
+
+  function openSearch(item) {
+    closeSearch();
+    const cache = searchCache[item.search] || (searchCache[item.search] = { query: '', results: null });
+    const panel = searchPanel = document.createElement('div');
+    panel.id = 'search-panel';
+    panel.innerHTML = `
+      <div class="search-head">
+        <label class="search-field">${icons.search}<input type="search" enterkeyhint="search" autocomplete="off" autocapitalize="off"></label>
+        <button class="search-close" aria-label="Fermer">${icons.close}</button>
+      </div>
+      <div class="search-results"></div>`;
+    const input = panel.querySelector('input');
+    const list = panel.querySelector('.search-results');
+    input.placeholder = item.placeholder || 'Rechercher';
+    input.value = cache.query;
+    panel.querySelector('.search-close').addEventListener('click', closeSearch);
+
+    const status = (text, loading) => {
+      const box = document.createElement('div');
+      box.className = 'search-status';
+      if (loading) { const sp = document.createElement('div'); sp.className = 'spinner'; box.append(sp); }
+      box.append(text);
+      list.replaceChildren(box);
+    };
+    const show = (results) => {
+      if (!results.length) { status('Aucune vidéo trouvée.'); return; }
+      list.replaceChildren(...results.map(r => resultRow(r, item)));
+      list.scrollTop = 0;
+    };
+
+    let pending = 0;
+    async function run() {
+      const q = input.value.trim();
+      if (!q) return;
+      input.blur(); // ferme le clavier pour voir les résultats
+      cache.query = q;
+      const id = ++pending;
+      status('Recherche…', true);
+      try {
+        const res = await fetch(`/api/search/${encodeURIComponent(item.search)}?q=${encodeURIComponent(q)}&t=${encodeURIComponent(token)}`);
+        if (!res.ok) throw new Error(res.status);
+        const results = await res.json();
+        if (id !== pending) return; // une recherche plus récente a été lancée
+        cache.results = results;
+        show(results);
+      } catch {
+        if (id === pending) status('La recherche n’a pas abouti. Vérifie la connexion du PC à Internet et réessaie.');
+      }
+    }
+    input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); run(); } });
+
+    if (cache.results) show(cache.results); else status('Tape ta recherche puis valide.');
+    document.body.append(panel);
+    requestAnimationFrame(() => {
+      panel.classList.add('open');
+      if (!cache.results) input.focus();
+    });
+  }
+
+  function closeSearch() {
+    const panel = searchPanel;
+    if (!panel) return;
+    searchPanel = null;
+    panel.classList.remove('open');
+    setTimeout(() => panel.remove(), 300);
+  }
+
+  function resultRow(r, item) {
+    const el = document.createElement('button');
+    el.className = 'result';
+    const thumb = document.createElement('span');
+    thumb.className = 'thumb';
+    const img = document.createElement('img');
+    img.loading = 'lazy'; img.alt = ''; img.src = r.thumbnail;
+    thumb.append(img);
+    if (r.duration || r.live) {
+      const len = document.createElement('span');
+      len.className = 'len' + (r.live ? ' live' : '');
+      len.textContent = r.live ? 'EN DIRECT' : r.duration;
+      thumb.append(len);
+    }
+    const meta = document.createElement('span');
+    meta.className = 'meta';
+    const title = document.createElement('span');
+    title.className = 'title';
+    title.textContent = r.title;
+    meta.append(title);
+    for (const line of [r.channel, r.info]) {
+      if (!line) continue;
+      const sub = document.createElement('span');
+      sub.className = 'sub';
+      sub.textContent = line;
+      meta.append(sub);
+    }
+    el.append(thumb, meta);
+
+    // Un vrai appui (pas un défilement de la liste) ouvre la vidéo sur le PC.
+    el.addEventListener('pointerdown', () => el.classList.add('pressed'));
+    ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => el.addEventListener(ev, () => el.classList.remove('pressed')));
+    el.addEventListener('click', () => {
+      if (navigator.vibrate) navigator.vibrate(15);
+      send(item.action, r.id);
+      closeSearch();
+    });
+    return el;
+  }
 
   function build(item) {
     const b = builders[item && item.type];

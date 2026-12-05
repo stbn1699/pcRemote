@@ -8,6 +8,8 @@ Utiliser son téléphone Android comme télécommande pour son PC Windows.
   YouTube du navigateur (ou ouvre YouTube s'il n'est pas ouvert), puis affiche une télécommande à sa couleur :
   lecture/pause, ±5 s, vidéo précédente/suivante, volume du lecteur, plein écran, mode cinéma, sous-titres.
   Chaque action s'affiche sur le PC dans la jauge ronde, à la couleur de l'application.
+  **Recherche** : on cherche une vidéo depuis le téléphone (le PC interroge YouTube et renvoie la liste) ;
+  la vidéo touchée s'ouvre à la place de la page YouTube ouverte sur le PC.
 
 ## Principe
 

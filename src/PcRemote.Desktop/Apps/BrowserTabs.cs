@@ -89,6 +89,80 @@ public static class BrowserTabs
         catch (Exception) { /* page en cours de chargement, élément absent... : on envoie la touche quand même */ }
     }
 
+    /// <summary>
+    /// Ouvre une adresse à la place de la page du site dans son onglet,
+    /// ou dans le navigateur par défaut si le site n'est ouvert nulle part (ou si sa barre d'adresse est introuvable).
+    /// </summary>
+    public static void OpenInTab(Func<string, bool> matches, string url)
+    {
+        if (Focus(matches))
+        {
+            Keyboard.Press(Keyboard.Escape); // sort du plein écran de la vidéo, sinon la barre d'adresse reste cachée
+            Thread.Sleep(80);
+            if (Navigate(WindowList.Foreground, url)) return;
+        }
+        FocusOrOpen(_ => false, url); // rien à réutiliser : nouvel onglet
+    }
+
+    /// <summary>
+    /// Remplit la barre d'adresse de la fenêtre et valide. La valeur est écrite directement dans le champ
+    /// (pas de frappe touche par touche, que la saisie automatique du navigateur peut déformer), puis on vérifie
+    /// qu'elle est bien en place avant d'appuyer sur Entrée.
+    /// </summary>
+    public static bool Navigate(IntPtr hwnd, string url)
+    {
+        try
+        {
+            var field = FindAddressField(hwnd);
+            if (field is null || !field.TryGetCurrentPattern(ValuePattern.Pattern, out var pattern)) return false;
+            var value = (ValuePattern)pattern;
+
+            field.SetFocus();
+            Thread.Sleep(80);
+            value.SetValue(url);
+            Thread.Sleep(80);
+            if (value.Current.Value != url) return false;
+
+            Keyboard.Press(Keyboard.Enter);
+            return true;
+        }
+        catch (Exception) { return false; }
+    }
+
+    /// <summary>Barre d'adresse : le champ de texte modifiable de l'interface du navigateur (pas ceux des pages web).</summary>
+    private static AutomationElement? FindAddressField(IntPtr hwnd)
+    {
+        var walker = TreeWalker.ControlViewWalker;
+        var queue = new Queue<AutomationElement>();
+        queue.Enqueue(AutomationElement.FromHandle(hwnd));
+        var visited = 0;
+
+        // Parcours en largeur : la barre d'adresse est près de la racine, bien avant les champs des pages web.
+        while (queue.Count > 0 && visited++ < 3000)
+        {
+            var element = queue.Dequeue();
+            var current = element.Current;
+            if (current.ControlType == ControlType.Edit && IsAddressField(current)
+                && element.TryGetCurrentPattern(ValuePattern.Pattern, out var p) && !((ValuePattern)p).Current.IsReadOnly)
+                return element;
+
+            for (var child = walker.GetFirstChild(element); child is not null; child = walker.GetNextSibling(child))
+                queue.Enqueue(child);
+        }
+        return null; // jamais un autre champ (ex. la recherche de la page) : on ouvrira plutôt un nouvel onglet
+    }
+
+    /// <summary>
+    /// Chrome, Edge, Brave : « Barre d'adresse et de recherche » ; Firefox : « Rechercher ou saisir une adresse » ;
+    /// Vivaldi : id "urlFieldInput" ; en anglais : « Address and search bar »...
+    /// </summary>
+    private static bool IsAddressField(AutomationElement.AutomationElementInformation e)
+    {
+        return e.AutomationId == "urlFieldInput"
+            || e.Name.Contains("adresse", StringComparison.OrdinalIgnoreCase)
+            || e.Name.Contains("address", StringComparison.OrdinalIgnoreCase);
+    }
+
     private static bool IsBrowser(IntPtr hwnd) => WindowList.ProcessName(hwnd) is { } name && Browsers.Contains(name);
 
     /// <summary>

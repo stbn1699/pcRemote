@@ -69,6 +69,13 @@ public static class Ui
     public static object Tile(string action, string label, string image, string color)
         => new { type = "tile", action, label, image, color };
 
+    /// <summary>
+    /// Barre de recherche : le téléphone interroge /api/search/{search}?q=..., affiche la liste des résultats,
+    /// et envoie <paramref name="action"/> avec l'identifiant du résultat touché.
+    /// </summary>
+    public static object Search(string search, string action, string placeholder)
+        => new { type = "search", search, action, placeholder };
+
     /// <summary>Croix directionnelle avec un bouton OK au centre.</summary>
     public static object DPad(string up, string down, string left, string right, string ok)
         => new { type = "dpad", actions = new { up, down, left, right, ok } };
