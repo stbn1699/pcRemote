@@ -9,6 +9,7 @@ using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using PcRemote.Desktop.Network;
 using PcRemote.Desktop.Remote;
+using PcRemote.Desktop.Updates;
 using QRCoder;
 
 namespace PcRemote.Desktop;
@@ -27,6 +28,56 @@ public partial class MainWindow : Window
         LoadAddresses();
         UpdateStatus(App.Hub.ClientCount);
         App.Hub.ClientsChanged += count => Dispatcher.BeginInvoke(() => UpdateStatus(count));
+
+        VersionItem.Header = $"Version {Updater.CurrentVersion}";
+        ShowUpdate(App.AvailableUpdate);
+        App.UpdateChecked += release => Dispatcher.BeginInvoke(() => ShowUpdate(release));
+    }
+
+    // ---- Mises à jour ----
+
+    private bool _installing;
+
+    private void ShowUpdate(ReleaseInfo? release)
+    {
+        if (_installing) return;
+        UpdateBanner.Visibility = release is null ? Visibility.Collapsed : Visibility.Visible;
+        if (release is null) return;
+        UpdateTitle.Text = $"Version {release.Version} disponible";
+        UpdateDetail.Text = $"Tu as la version {Updater.CurrentVersion}";
+        UpdateButton.IsEnabled = true;
+    }
+
+    private async void Update_Click(object sender, RoutedEventArgs e)
+    {
+        if (App.AvailableUpdate is not { } release) return;
+        _installing = true;
+        UpdateButton.IsEnabled = false;
+        UpdateDetail.Text = "Téléchargement…";
+        try
+        {
+            var progress = new Progress<double>(p => UpdateDetail.Text = $"Téléchargement… {p:P0}");
+            await Updater.InstallAsync(release, progress);
+            UpdateDetail.Text = "Redémarrage…";
+            App.Quit(); // la nouvelle version vient d'être lancée
+        }
+        catch (Exception ex)
+        {
+            _installing = false;
+            ShowUpdate(release);
+            var answer = MessageBox.Show(this,
+                $"La mise à jour automatique n'a pas fonctionné :\n{ex.Message}\n\nOuvrir la page de téléchargement pour la faire à la main ?",
+                "Mise à jour", MessageBoxButton.YesNo, MessageBoxImage.Warning);
+            if (answer == MessageBoxResult.Yes) Updater.OpenReleasePage(release);
+        }
+    }
+
+    private async void CheckUpdates_Click(object sender, RoutedEventArgs e)
+    {
+        var release = await App.CheckForUpdatesAsync(notify: false);
+        if (release is null)
+            MessageBox.Show(this, $"PC Remote est à jour (version {Updater.CurrentVersion}).", "Mise à jour",
+                MessageBoxButton.OK, MessageBoxImage.Information);
     }
 
     // ---- Adresse du PC et QR code ----

@@ -2,6 +2,7 @@ using System.IO;
 using System.Windows;
 using PcRemote.Desktop.Remote;
 using PcRemote.Desktop.Settings;
+using PcRemote.Desktop.Updates;
 using WinForms = System.Windows.Forms;
 
 namespace PcRemote.Desktop;
@@ -21,6 +22,10 @@ public partial class App : Application
     public AppSettings Settings { get; private set; } = null!;
     public RemoteHub Hub { get; } = new();
 
+    /// <summary>Nouvelle version disponible sur GitHub (null si à jour).</summary>
+    public ReleaseInfo? AvailableUpdate { get; private set; }
+    public event Action<ReleaseInfo?>? UpdateChecked;
+
     protected override async void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
@@ -28,6 +33,13 @@ public partial class App : Application
         // Une seule instance : si l'app tourne déjà, on lui demande juste d'afficher sa fenêtre.
         _singleInstance = new Mutex(true, InstanceName, out var isFirst);
         _showSignal = new EventWaitHandle(false, EventResetMode.AutoReset, InstanceName + ".Show", out _);
+
+        // Juste après une mise à jour : l'ancienne version est en train de se fermer, on attend qu'elle libère la place.
+        if (!isFirst && e.Args.Contains(Updater.AfterUpdateArgument))
+        {
+            try { isFirst = _singleInstance.WaitOne(TimeSpan.FromSeconds(15)); }
+            catch (AbandonedMutexException) { isFirst = true; }
+        }
         if (!isFirst)
         {
             _showSignal.Set();
@@ -36,6 +48,7 @@ public partial class App : Application
         }
         ThreadPool.RegisterWaitForSingleObject(_showSignal, (_, _) => Dispatcher.Invoke(ShowWindow), null, -1, false);
 
+        Updater.CleanUp();
         Settings = AppSettings.Load();
 
         try
@@ -58,6 +71,32 @@ public partial class App : Application
 
         _window = new MainWindow();
         _window.Show();
+
+        _ = WatchUpdatesAsync();
+    }
+
+    /// <summary>Cherche une nouvelle version au lancement, puis toutes les 6 heures.</summary>
+    private async Task WatchUpdatesAsync()
+    {
+        while (true)
+        {
+            await CheckForUpdatesAsync(notify: true);
+            await Task.Delay(TimeSpan.FromHours(6));
+        }
+    }
+
+    public async Task<ReleaseInfo?> CheckForUpdatesAsync(bool notify)
+    {
+        var release = await Updater.CheckAsync();
+        var isNew = release is not null && release.Version != AvailableUpdate?.Version;
+        AvailableUpdate = release;
+        UpdateChecked?.Invoke(release);
+
+        // Fenêtre cachée : on prévient par une bulle près de l'horloge (une fois par version).
+        if (notify && isNew && _window is { IsVisible: false } && _tray is not null)
+            _tray.ShowBalloonTip(5000, $"PC Remote {release!.Version} est disponible",
+                "Ouvre PC Remote pour faire la mise à jour.", WinForms.ToolTipIcon.Info);
+        return release;
     }
 
     private void CreateTray()
@@ -75,6 +114,7 @@ public partial class App : Application
             Visible = true,
         };
         _tray.MouseClick += (_, e) => { if (e.Button == WinForms.MouseButtons.Left) ShowWindow(); };
+        _tray.BalloonTipClicked += (_, _) => ShowWindow();
     }
 
     public void ShowWindow()

@@ -15,7 +15,34 @@ public partial class App : Application
 	{
 		// Déjà associé à un PC : on va directement à la télécommande.
 		Page start = PairingStore.Load() is { } pc ? new RemotePage(pc) : new WelcomePage();
-		return new Window(new NavigationPage(start) { BarBackgroundColor = Theme.Bg });
+		var window = new Window(new NavigationPage(start) { BarBackgroundColor = Theme.Bg });
+		window.Created += async (_, _) =>
+		{
+			await Task.Delay(1500); // laisse l'écran s'afficher avant de proposer quoi que ce soit
+			await OfferUpdateAsync(silentIfUpToDate: true);
+		};
+		window.Resumed += (_, _) => UpdatePage.WaitingForPermission?.Resume();
+		return window;
+	}
+
+	/// <summary>Cherche une nouvelle version de l'app sur GitHub et propose de l'installer.</summary>
+	public static async Task OfferUpdateAsync(bool silentIfUpToDate)
+	{
+		var release = await AppUpdater.CheckAsync();
+		var page = Current?.Windows.FirstOrDefault()?.Page;
+		if (page is null) return;
+
+		if (release is null)
+		{
+			if (!silentIfUpToDate)
+				await page.DisplayAlertAsync("PC Remote", $"L'app est à jour (version {AppUpdater.CurrentVersion}).", "OK");
+			return;
+		}
+
+		var accept = await page.DisplayAlertAsync("Mise à jour disponible",
+			$"PC Remote {release.Version} est disponible (tu as la {AppUpdater.CurrentVersion}). L'installer maintenant ?",
+			"Mettre à jour", "Plus tard");
+		if (accept) await page.Navigation.PushModalAsync(new UpdatePage(release));
 	}
 }
 

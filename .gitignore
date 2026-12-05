@@ -3,3 +3,6 @@ obj/
 publish/
 .vs/
 *.user
+# Clés de signature : ne jamais les publier
+*.keystore
+*.jks

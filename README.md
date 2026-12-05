@@ -42,7 +42,34 @@ puis :
 dotnet publish src\PcRemote.Mobile -c Release -f net10.0-android -o publish\android
 ```
 
-L'apk est signée avec la clé de debug du PC qui la compile. Pour mettre à jour l'app sans la désinstaller, recompiler depuis le même PC.
+Une apk compilée localement est signée avec la clé de debug du PC : pour distribuer l'app, utiliser les releases (voir ci-dessous).
+
+## Releases et mises à jour
+
+Pousser un tag de version crée automatiquement une release GitHub avec `PcRemote.exe` et `PcRemote.apk`
+(workflow `.github/workflows/release.yml`) :
+
+```powershell
+git tag v1.2.3
+git push origin v1.2.3
+```
+
+- **App PC** : au lancement (puis toutes les 6 h), elle compare sa version à la dernière release.
+  Si elle est plus ancienne, un bandeau « Mettre à jour » apparaît : un clic télécharge le nouvel exe,
+  vérifie son empreinte, le met à la place de l'ancien et relance PC Remote.
+- **App Android** : au lancement (et via le menu ⋯), elle propose la nouvelle version, télécharge l'apk
+  et ouvre l'installateur Android. La première fois, Android demande d'autoriser PC Remote à installer des applis.
+
+### Signature de l'apk
+
+Android n'accepte une mise à jour que si elle est signée avec la même clé que l'app installée.
+Les releases sont signées avec une clé privée, fournie au workflow par deux secrets du dépôt
+(*Settings → Secrets and variables → Actions*) :
+
+- `ANDROID_KEYSTORE_BASE64` : le fichier keystore encodé en base64
+- `ANDROID_KEYSTORE_PASSWORD` : son mot de passe (alias de la clé : `pcremote`)
+
+Cette clé ne doit jamais être publiée ni perdue : sans elle, les téléphones devraient désinstaller l'app pour passer à une nouvelle version.
 
 ## Structure
 
@@ -55,12 +82,15 @@ src/PcRemote.Desktop/          App Windows (WPF + serveur local)
   Remote/RemoteServer.cs       Serveur HTTP + WebSocket
   Audio/SystemVolume.cs        Volume Windows (Core Audio)
   Settings/AppSettings.cs      Réglages (%APPDATA%\PcRemote\settings.json)
+  Updates/Updater.cs           Vérification et installation des mises à jour (releases GitHub)
   wwwroot/index.html           Moteur d'affichage de la télécommande (chargé par l'app mobile)
 
 src/PcRemote.Mobile/           App Android (.NET MAUI)
   Pages/WelcomePage.cs         Accueil quand aucun PC n'est associé
   Pages/ScanPage.cs            Scan du QR code
   Pages/RemotePage.cs          Télécommande (page fournie par le PC) + reconnexion
+  Pages/UpdatePage.cs          Téléchargement et installation d'une nouvelle version
+  Services/AppUpdater.cs       Vérification des mises à jour (releases GitHub)
 ```
 
 ## Protocole

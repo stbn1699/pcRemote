@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Dossier partagé avec l'installateur Android : l'apk de mise à jour téléchargée -->
+<paths>
+    <cache-path name="updates" path="updates/" />
+</paths>

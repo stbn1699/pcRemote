@@ -26,6 +26,9 @@
                         <Button.ContextMenu>
                             <ContextMenu Placement="Bottom">
                                 <MenuItem Header="Nouveau code d'association" Click="ResetPairing_Click" />
+                                <MenuItem Header="Rechercher une mise à jour" Click="CheckUpdates_Click" />
+                                <Separator />
+                                <MenuItem x:Name="VersionItem" Header="Version" IsEnabled="False" />
                                 <Separator />
                                 <MenuItem Header="Quitter PC Remote" Click="Quit_Click" />
                             </ContextMenu>
@@ -37,6 +40,19 @@
                             Click="Close_Click" WindowChrome.IsHitTestVisibleInChrome="True" />
                 </StackPanel>
             </Grid>
+
+            <!-- Mise à jour disponible -->
+            <Border x:Name="UpdateBanner" Visibility="Collapsed" Margin="16,6,16,0" Padding="14,10" CornerRadius="12"
+                    BorderThickness="1" BorderBrush="{StaticResource AccentGradient}" Background="#144F8CFF">
+                <Grid>
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock x:Name="UpdateTitle" FontFamily="{StaticResource Josefin}" FontWeight="Bold" FontSize="15" />
+                        <TextBlock x:Name="UpdateDetail" Margin="0,2,0,0" FontSize="12" Foreground="{StaticResource Muted}" />
+                    </StackPanel>
+                    <Button x:Name="UpdateButton" Style="{StaticResource AccentButton}" HorizontalAlignment="Right"
+                            VerticalAlignment="Center" Content="Mettre à jour" Click="Update_Click" />
+                </Grid>
+            </Border>
 
             <!-- QR code -->
             <Border Margin="0,28,0,0" Width="236" Height="236" Background="White" CornerRadius="22" Padding="18"

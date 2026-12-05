@@ -141,9 +141,11 @@ public sealed class RemotePage : ContentPage
 				break;
 
 			case "menu":
-				var choice = await DisplayActionSheetAsync(_pc.Name, "Annuler", null, "Associer un autre PC", "Recharger la télécommande");
+				var choice = await DisplayActionSheetAsync($"{_pc.Name} · app v{AppUpdater.CurrentVersion}", "Annuler", null,
+					"Associer un autre PC", "Recharger la télécommande", "Rechercher une mise à jour");
 				if (choice == "Associer un autre PC") await Navigation.PushAsync(new ScanPage());
 				else if (choice == "Recharger la télécommande") { _loaded = false; await ConnectAsync(); }
+				else if (choice == "Rechercher une mise à jour") await App.OfferUpdateAsync(silentIfUpToDate: false);
 				break;
 		}
 	}
