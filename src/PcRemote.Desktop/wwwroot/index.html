@@ -11,20 +11,27 @@
 <title>PC Remote</title>
 <style>
   /* Ce fichier est un simple "moteur d'affichage" : tout le contenu vient du PC. */
-  :root { --bg:#0f1115; --surface:#1c2029; --accent:#4f8cff; --text:#f2f4f8; }
+  :root { --bg:#0f1115; --surface:#1c2029; --accent:#4f8cff; --text:#f2f4f8; --edge:rgba(255,255,255,.25);
+    /* Nuances calculées à partir de la couleur de base (chaque appli a la sienne) */
+    --accent-light: color-mix(in srgb, var(--accent), white 45%);
+    --accent-dark: color-mix(in srgb, var(--accent), black 22%);
+    --accent-gradient: linear-gradient(135deg, var(--accent-light), var(--accent) 50%, var(--accent-dark));
+    --glow: color-mix(in srgb, var(--accent) 50%, transparent); }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { margin:0; height:100%; background:var(--bg); color:var(--text);
     font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; user-select:none; -webkit-user-select:none; }
   body { display:flex; flex-direction:column; padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom)); }
   header { display:flex; align-items:center; justify-content:space-between; margin-bottom:24px; }
-  header h1 { font-size:20px; margin:0; font-weight:600; }
+  header h1 { font-size:20px; margin:0; font-weight:600; display:flex; align-items:center; gap:10px; }
+  #title-icon { width:26px; height:26px; border-radius:7px; }
   #status { width:10px; height:10px; border-radius:50%; background:#e5484d; transition:background .2s; }
   #status.on { background:#30a46c; }
   .tools { display:flex; align-items:center; gap:14px; }
   #menu { border:0; background:none; color:var(--text); font-size:26px; line-height:1; padding:0 4px; opacity:.8; }
-  main { flex:1; display:flex; flex-direction:column; justify-content:center; gap:16px; }
-  .row { display:flex; gap:16px; }
-  .row > * { flex:1; }
+  main { flex:1; display:flex; flex-direction:column; justify-content:safe center; gap:16px; }
+  main > * { flex-shrink:0; }
+  .row { display:flex; gap:12px; width:100%; max-width:340px; margin:0 auto; }
+  .row > * { flex:1; min-width:0; }
   .label { text-align:center; }
   .label.sm { font-size:14px; opacity:.65; text-transform:uppercase; letter-spacing:.08em; }
   .label.md { font-size:18px; }
@@ -40,19 +47,19 @@
 
   /* Boutons dans le style de la jauge du PC : fond transparent, contour fin, ombre, dégradé bleu lumineux à l'appui */
   button.btn { border:1.5px solid transparent; border-radius:22px; color:#fff; min-height:150px;
-    background: linear-gradient(var(--bg), var(--bg)) padding-box, linear-gradient(rgba(255,255,255,.28), rgba(255,255,255,.28)) border-box;
+    background: linear-gradient(var(--bg), var(--bg)) padding-box, linear-gradient(var(--edge), var(--edge)) border-box;
     box-shadow: 0 8px 22px rgba(0,0,0,.5);
     transition: transform .12s cubic-bezier(.3,1.6,.6,1), box-shadow .15s, background .15s; }
   button.btn .icon { font-size:72px; line-height:1; padding-top:.08em; text-shadow: 0 2px 8px rgba(0,0,0,.6); }
   button.btn .cap { font-size:17px; letter-spacing:.04em; opacity:.85; text-shadow: 0 1px 4px rgba(0,0,0,.6); }
   button.btn.pressed { transform:scale(.95);
-    background: linear-gradient(var(--bg), var(--bg)) padding-box, linear-gradient(135deg, #8CC2FF, #4F8CFF 50%, #3B6FE0) border-box;
-    box-shadow: 0 0 26px rgba(79,140,255,.5), 0 8px 22px rgba(0,0,0,.5); }
+    background: linear-gradient(var(--bg), var(--bg)) padding-box, var(--accent-gradient) border-box;
+    box-shadow: 0 0 26px var(--glow), 0 8px 22px rgba(0,0,0,.5); }
 
   /* Groupe : un titre (ex. "Volume") et des boutons collés qui vont ensemble */
   .group { width:100%; max-width:340px; margin:0 auto; padding:14px 14px 14px; border-radius:24px;
     border:1.5px solid transparent;
-    background: linear-gradient(var(--bg), var(--bg)) padding-box, linear-gradient(rgba(255,255,255,.22), rgba(255,255,255,.22)) border-box;
+    background: linear-gradient(var(--bg), var(--bg)) padding-box, linear-gradient(var(--edge), var(--edge)) border-box;
     box-shadow: 0 8px 22px rgba(0,0,0,.5); }
   .group-title { display:flex; align-items:center; justify-content:center; gap:9px; margin:2px 0 12px;
     font-size:19px; letter-spacing:.03em; text-shadow: 0 1px 4px rgba(0,0,0,.6); }
@@ -61,38 +68,60 @@
   .segmented .btn { flex:1; min-height:92px; border:0; border-radius:0; background:transparent; box-shadow:none; }
   .segmented .btn + .btn { border-left:1px solid rgba(255,255,255,.12); }
   .segmented .btn .icon { font-size:50px; }
+  .segmented .btn .icon.short { font-size:34px; font-variant-numeric: tabular-nums; }
+  .segmented .btn svg { width:32px; height:32px; }
   .segmented .btn .cap { display:none; }
   .segmented .btn.pressed { transform:none; box-shadow:none;
-    background: linear-gradient(135deg, rgba(140,194,255,.28), rgba(79,140,255,.30) 50%, rgba(59,111,224,.40)); }
-  .segmented .btn.pressed .icon { text-shadow: 0 0 18px rgba(140,194,255,.9), 0 2px 8px rgba(0,0,0,.6); }
+    background: linear-gradient(135deg, color-mix(in srgb, var(--accent-light) 28%, transparent),
+      color-mix(in srgb, var(--accent) 30%, transparent) 50%, color-mix(in srgb, var(--accent-dark) 40%, transparent)); }
+  .segmented .btn.pressed .icon { text-shadow: 0 0 18px var(--accent-light), 0 2px 8px rgba(0,0,0,.6); }
+  .segmented .btn.pressed svg { color: var(--accent-light); filter: drop-shadow(0 0 10px var(--accent-light)); }
 
   /* Bouton large : icône et libellé côte à côte */
   button.btn.wide { min-height:64px; flex-direction:row; gap:12px; width:100%; max-width:340px; margin:0 auto; }
   button.btn.wide .cap { font-size:18px; opacity:1; }
-  button.btn svg { width:24px; height:24px; filter: drop-shadow(0 2px 6px rgba(0,0,0,.6)); }
+  button.btn svg { width:24px; height:24px; flex-shrink:0; filter: drop-shadow(0 2px 6px rgba(0,0,0,.6)); }
+
+  /* Bouton moyen : icône au-dessus du libellé (ex. Plein écran, Sous-titres) */
+  button.btn.tool { min-height:96px; padding:12px 6px; gap:8px; border-radius:20px; }
+  button.btn.tool svg { width:30px; height:30px; }
+  button.btn.tool .cap { font-size:15px; }
+
+  /* Zone « Applications » : tuiles carrées avec le logo de chaque appli */
+  .apps { width:100%; max-width:340px; margin:4px auto 0; }
+  .apps-title { display:flex; align-items:center; gap:9px; margin:0 4px 12px; font-size:17px; letter-spacing:.03em; opacity:.8; }
+  .apps-title svg { width:18px; height:18px; }
+  .apps-grid { display:grid; grid-template-columns:repeat(4, 1fr); gap:14px; }
+  .tile { border:0; background:none; color:var(--text); padding:0; font:inherit; touch-action:manipulation;
+    display:flex; flex-direction:column; align-items:center; gap:8px; }
+  .tile .logo { width:100%; aspect-ratio:1; border-radius:22%; overflow:hidden; display:block;
+    box-shadow: 0 8px 22px rgba(0,0,0,.5); transition: transform .12s cubic-bezier(.3,1.6,.6,1), box-shadow .15s; }
+  .tile img { width:100%; height:100%; display:block; object-fit:cover; }
+  .tile .cap { font-size:14px; letter-spacing:.03em; opacity:.85; }
+  .tile.pressed .logo { transform:scale(.92); box-shadow: 0 0 24px var(--tile-glow), 0 8px 22px rgba(0,0,0,.5); }
 
   /* Croix directionnelle : un disque, quatre flèches, OK au centre */
   .dpad { width:min(78vw, 300px); aspect-ratio:1; margin:8px auto 18px; border-radius:50%;
     display:grid; grid-template-columns:repeat(3, 1fr); grid-template-rows:repeat(3, 1fr);
     border:1.5px solid transparent;
-    background: linear-gradient(var(--bg), var(--bg)) padding-box, linear-gradient(rgba(255,255,255,.22), rgba(255,255,255,.22)) border-box;
+    background: linear-gradient(var(--bg), var(--bg)) padding-box, linear-gradient(var(--edge), var(--edge)) border-box;
     box-shadow: 0 8px 22px rgba(0,0,0,.5); }
   .dpad button { border:0; background:none; color:#fff; padding:0; font:inherit; touch-action:manipulation;
     display:flex; align-items:center; justify-content:center; border-radius:50%; transition: background .12s; }
   .dpad .arrow svg { width:40px; height:40px; filter: drop-shadow(0 2px 6px rgba(0,0,0,.6)); transition: transform .1s; }
-  .dpad .arrow.pressed { background: radial-gradient(circle, rgba(79,140,255,.38), transparent 70%); }
-  .dpad .arrow.pressed svg { color:#8CC2FF; transform:scale(.9); filter: drop-shadow(0 0 10px rgba(140,194,255,.9)); }
+  .dpad .arrow.pressed { background: radial-gradient(circle, color-mix(in srgb, var(--accent) 38%, transparent), transparent 70%); }
+  .dpad .arrow.pressed svg { color:var(--accent-light); transform:scale(.9); filter: drop-shadow(0 0 10px var(--accent-light)); }
   .dpad .up { grid-area: 1 / 2; } .dpad .left { grid-area: 2 / 1; } .dpad .right { grid-area: 2 / 3; } .dpad .down { grid-area: 3 / 2; }
   .dpad .ok { grid-area: 2 / 2; margin:8%; font-size:30px; border:2px solid transparent;
-    background: linear-gradient(var(--bg), var(--bg)) padding-box, linear-gradient(135deg, #8CC2FF, #4F8CFF 50%, #3B6FE0) border-box;
-    box-shadow: 0 0 22px rgba(79,140,255,.35), 0 6px 16px rgba(0,0,0,.5); text-shadow: 0 2px 8px rgba(0,0,0,.6);
+    background: linear-gradient(var(--bg), var(--bg)) padding-box, var(--accent-gradient) border-box;
+    box-shadow: 0 0 22px color-mix(in srgb, var(--accent) 35%, transparent), 0 6px 16px rgba(0,0,0,.5); text-shadow: 0 2px 8px rgba(0,0,0,.6);
     transition: transform .12s cubic-bezier(.3,1.6,.6,1), background .12s; }
-  .dpad .ok.pressed { transform:scale(.93); background: linear-gradient(135deg, #8CC2FF, #4F8CFF 50%, #3B6FE0) border-box; }
+  .dpad .ok.pressed { transform:scale(.93); background: var(--accent-gradient) border-box; }
 </style>
 </head>
 <body>
   <header>
-    <h1 id="title">PC Remote</h1>
+    <h1><img id="title-icon" alt="" hidden><span id="title">PC Remote</span></h1>
     <div class="tools"><div id="status" title="Connexion au PC"></div><button id="menu" aria-label="Menu" hidden>⋯</button></div>
   </header>
   <main id="root"><p id="offline">Connexion au PC…</p></main>
@@ -159,12 +188,15 @@
   function render(screen) {
     const t = screen.theme || {};
     const css = document.documentElement.style;
-    if (t.background) { css.setProperty('--bg', t.background); document.querySelector('meta[name=theme-color]').content = t.background; }
-    if (t.surface) css.setProperty('--surface', t.surface);
-    if (t.accent) css.setProperty('--accent', t.accent);
-    if (t.text) css.setProperty('--text', t.text);
+    // Chaque écran a son thème (ex. rouge pour YouTube) : ce qu'il ne précise pas reprend la valeur par défaut.
+    const vars = { '--bg': t.background, '--surface': t.surface, '--accent': t.accent, '--text': t.text, '--edge': t.edge };
+    for (const [name, value] of Object.entries(vars)) value ? css.setProperty(name, value) : css.removeProperty(name);
+    document.querySelector('meta[name=theme-color]').content = t.background || '#0f1115';
     if (t.font) loadFont(t.font);
     document.getElementById('title').textContent = screen.title || '';
+    const titleIcon = document.getElementById('title-icon');
+    titleIcon.hidden = !screen.icon;
+    if (screen.icon) titleIcon.src = screen.icon;
     document.title = screen.title || 'PC Remote';
 
     bindings.length = 0;
@@ -173,7 +205,10 @@
   }
 
   // Police fournie par le PC (fichier .ttf servi par PC Remote).
+  let loadedFont = null;
   function loadFont(url) {
+    if (url === loadedFont) return;
+    loadedFont = url;
     const face = new FontFace('RemoteFont', `url(${url})`);
     face.load().then(f => {
       document.fonts.add(f);
@@ -186,6 +221,15 @@
     windows: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="14" height="12" rx="2"/><path d="M7 7V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-2"/></svg>',
     close: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>',
     chevron: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"/></svg>',
+    play: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M10 8.5v7l5.5-3.5z" fill="currentColor"/></svg>',
+    playpause: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 5.5v13l9-6.5z"/><rect x="14" y="5.5" width="2.6" height="13" rx=".8"/><rect x="18.6" y="5.5" width="2.6" height="13" rx=".8"/></svg>',
+    previous: '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="5" y="5" width="2.6" height="14" rx=".8"/><path d="M19 5v14L8.5 12z"/></svg>',
+    next: '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="16.4" y="5" width="2.6" height="14" rx=".8"/><path d="M5 5v14l10.5-7z"/></svg>',
+    fullscreen: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>',
+    cinema: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M2 9.5h20M2 14.5h20" opacity=".45"/></svg>',
+    captions: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="5" width="19" height="14" rx="2.5"/><path d="M10.5 10.2a2.2 2.2 0 1 0 0 3.6M17.5 10.2a2.2 2.2 0 1 0 0 3.6"/></svg>',
+    back: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg>',
+    apps: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/></svg>',
     volume: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/><path d="M19.5 5.5a9 9 0 0 1 0 13"/></svg>',
   };
 
@@ -232,6 +276,41 @@
       el.append(seg);
       return el;
     },
+    apps(item) {
+      const el = document.createElement('section');
+      el.className = 'apps';
+      if (item.title) {
+        const t = document.createElement('div');
+        t.className = 'apps-title';
+        t.innerHTML = icons.apps;
+        const span = document.createElement('span');
+        span.textContent = item.title;
+        t.append(span);
+        el.append(t);
+      }
+      const grid = document.createElement('div');
+      grid.className = 'apps-grid';
+      grid.append(...(item.items || []).map(build).filter(Boolean));
+      el.append(grid);
+      return el;
+    },
+    tile(item) {
+      const el = document.createElement('button');
+      el.className = 'tile';
+      el.setAttribute('aria-label', item.label || '');
+      if (item.color) el.style.setProperty('--tile-glow', `color-mix(in srgb, ${item.color} 65%, transparent)`);
+      const logo = document.createElement('span');
+      logo.className = 'logo';
+      const img = document.createElement('img');
+      img.src = item.image; img.alt = '';
+      logo.append(img);
+      const cap = document.createElement('span');
+      cap.className = 'cap';
+      cap.textContent = item.label || '';
+      el.append(logo, cap);
+      attachPress(el, item);
+      return el;
+    },
     row(item) {
       const el = document.createElement('div');
       el.className = 'row';
@@ -252,7 +331,12 @@
       if (icons[item.svg]) el.insertAdjacentHTML('beforeend', icons[item.svg]);
       if (item.color) el.style.background = item.color;
       if (item.image) { const img = document.createElement('img'); img.src = item.image; img.alt = ''; el.append(img); }
-      else if (item.icon) { const s = document.createElement('span'); s.className = 'icon'; s.textContent = item.icon; el.append(s); }
+      else if (item.icon) {
+        const s = document.createElement('span');
+        s.className = 'icon' + ([...item.icon].length > 1 ? ' short' : ''); // ex. "+5" : un peu plus petit
+        s.textContent = item.icon;
+        el.append(s);
+      }
       if (item.label) { const s = document.createElement('span'); s.className = 'cap'; s.textContent = item.label; el.append(s); }
       attachPress(el, item);
       return el;

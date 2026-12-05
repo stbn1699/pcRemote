@@ -29,7 +29,7 @@ public partial class MainWindow : Window
         UpdateStatus(App.Hub.ClientCount);
         App.Hub.ClientsChanged += count => Dispatcher.BeginInvoke(() => UpdateStatus(count));
 
-        VersionItem.Header = $"Version {Updater.CurrentVersion}";
+        VersionItem.Header = $"Version {Updater.DisplayVersion}";
         ShowUpdate(App.AvailableUpdate);
         App.UpdateChecked += release => Dispatcher.BeginInvoke(() => ShowUpdate(release));
     }
@@ -74,6 +74,12 @@ public partial class MainWindow : Window
 
     private async void CheckUpdates_Click(object sender, RoutedEventArgs e)
     {
+        if (Updater.IsDevBuild)
+        {
+            MessageBox.Show(this, "Build de développement : les mises à jour automatiques sont désactivées.", "Mise à jour",
+                MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
         var release = await App.CheckForUpdatesAsync(notify: false);
         if (release is null)
             MessageBox.Show(this, $"PC Remote est à jour (version {Updater.CurrentVersion}).", "Mise à jour",

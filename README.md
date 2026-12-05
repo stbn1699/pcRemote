@@ -4,6 +4,10 @@ Utiliser son téléphone Android comme télécommande pour son PC Windows.
 - **Volume** : monter / baisser le son, avec une jauge qui s'affiche à l'écran du PC.
 - **Changer de fenêtre** : le PC affiche une grille des fenêtres ouvertes (aperçus en direct) et le téléphone
   devient une croix directionnelle avec OK au centre pour choisir la fenêtre à mettre au premier plan.
+- **Applications** : sous les boutons, une tuile par application. **YouTube** met au premier plan la fenêtre et l'onglet
+  YouTube du navigateur (ou ouvre YouTube s'il n'est pas ouvert), puis affiche une télécommande à sa couleur :
+  lecture/pause, ±5 s, vidéo précédente/suivante, volume du lecteur, plein écran, mode cinéma, sous-titres.
+  Chaque action s'affiche sur le PC dans la jauge ronde, à la couleur de l'application.
 
 ## Principe
 
@@ -81,13 +85,15 @@ src/PcRemote.Desktop/          App Windows (WPF + serveur local)
   VolumeOsd.xaml               Jauge ronde affichée en bas à droite de l'écran
   Remote/Screens.cs            Écrans envoyés au téléphone (accueil, croix du sélecteur de fenêtre)
   Remote/RemoteHub.cs          Téléphones connectés, écran courant et actions (Register)
-  Remote/Ui.cs                 Briques d'interface : Screen, Group, Row, Button, DPad, Label
+  Remote/Ui.cs                 Briques d'interface : Screen, Group, Row, Button, DPad, Label, Apps, Tile
+  Apps/                        Télécommandes d'applications (YouTube...) : couleur propre, onglet du navigateur, raccourcis clavier
   WindowSwitcher/              Sélecteur de fenêtre : liste des fenêtres, grille plein écran, activation
   Remote/RemoteServer.cs       Serveur HTTP + WebSocket
   Audio/SystemVolume.cs        Volume Windows (Core Audio)
   Settings/AppSettings.cs      Réglages (%APPDATA%\PcRemote\settings.json)
   Updates/Updater.cs           Vérification et installation des mises à jour (releases GitHub)
   wwwroot/index.html           Moteur d'affichage de la télécommande (chargé par l'app mobile)
+  wwwroot/apps/                Icônes des applications (carrées, servies au téléphone)
 
 src/PcRemote.Mobile/           App Android (.NET MAUI)
   Pages/WelcomePage.cs         Accueil quand aucun PC n'est associé

@@ -1,9 +1,13 @@
+using PcRemote.Desktop.Apps;
+
 namespace PcRemote.Desktop.Remote;
 
 /// <summary>Les écrans envoyés au téléphone. Le téléphone affiche celui qu'on lui donne.</summary>
 public static class Screens
 {
-    private static object Theme() => Ui.Theme(font: "/fonts/JosefinSlab-Bold.ttf");
+    public const string Font = "/fonts/JosefinSlab-Bold.ttf";
+
+    private static object Theme() => Ui.Theme(font: Font);
 
     /// <summary>Écran principal.</summary>
     public static object Home() => Ui.Screen(
@@ -13,7 +17,9 @@ public static class Screens
         Ui.Group("Volume", icon: "volume",
             Ui.Button("volume.down", "Baisser le volume", icon: "−", repeat: true),
             Ui.Button("volume.up", "Monter le volume", icon: "+", repeat: true)),
-        Ui.Button("windows.open", "Changer de fenêtre", svg: "windows", style: "wide"));
+        Ui.Button("windows.open", "Changer de fenêtre", svg: "windows", style: "wide"),
+        Ui.Apps("Applications",
+            YouTubeRemote.App.Tile()));
 
     /// <summary>Choix d'une fenêtre : la grille est affichée sur le PC, le téléphone sert de croix directionnelle.</summary>
     public static object WindowPicker() => Ui.Screen(

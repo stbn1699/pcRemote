@@ -30,6 +30,7 @@ public sealed class RemoteServer(AppSettings settings, RemoteHub hub) : IAsyncDi
         app.MapGet("/", () => Embedded("index.html", "text/html; charset=utf-8"));
         app.MapGet("/manifest.webmanifest", () => Embedded("manifest.webmanifest", "application/manifest+json"));
         app.MapGet("/fonts/{file}", (string file) => Resource($"fonts/{file}", "font/ttf"));
+        app.MapGet("/apps/{file}", (string file) => Embedded($"apps/{file}", "image/svg+xml")); // icônes des applications
         app.MapGet("/ping", () => Results.Text("pcremote")); // l'app mobile s'en sert pour vérifier que le PC répond
 
         app.Map("/ws", async (HttpContext ctx) =>

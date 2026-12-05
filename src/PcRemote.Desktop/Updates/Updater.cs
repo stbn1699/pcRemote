@@ -25,6 +25,12 @@ public static class Updater
 
     public static Version CurrentVersion { get; } = Normalize(Assembly.GetEntryAssembly()?.GetName().Version ?? new Version(0, 0, 0));
 
+    /// <summary>Exe compilé sur le PC (pas une release GitHub) : on ne propose jamais de le « mettre à jour ».</summary>
+    public static bool IsDevBuild => CurrentVersion == new Version(0, 0, 0);
+
+    /// <summary>Version à afficher : "1.2.3", ou "dev" pour un build de développement.</summary>
+    public static string DisplayVersion => IsDevBuild ? "dev" : CurrentVersion.ToString();
+
     private static string ExePath => Environment.ProcessPath!;
     private static string OldExePath => Path.ChangeExtension(ExePath, ".old.exe");
     private static string NewExePath => Path.ChangeExtension(ExePath, ".new.exe");
@@ -32,6 +38,7 @@ public static class Updater
     /// <summary>Dernière release si elle est plus récente, sinon null. Ne lève pas d'erreur (pas de réseau = pas de mise à jour).</summary>
     public static async Task<ReleaseInfo?> CheckAsync(CancellationToken ct = default)
     {
+        if (IsDevBuild) return null;
         try
         {
             using var response = await Http.GetAsync($"https://api.github.com/repos/{Repository}/releases/latest", ct);

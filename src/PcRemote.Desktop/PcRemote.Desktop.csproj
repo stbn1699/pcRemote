@@ -10,7 +10,8 @@
     <AssemblyName>PcRemote</AssemblyName>
     <RootNamespace>PcRemote.Desktop</RootNamespace>
     <ApplicationIcon>Assets\app.ico</ApplicationIcon>
-    <Version>1.0.0</Version> <!-- remplacée par le tag lors d'une release (v1.2.3 -> 1.2.3) -->
+    <!-- Remplacée par le tag lors d'une release (v1.2.3 -> 1.2.3). 0.0.0 = build de développement : jamais de mise à jour proposée. -->
+    <Version>0.0.0</Version>
 
     <!-- Publication : un seul PcRemote.exe autonome (pas besoin d'installer .NET) -->
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
@@ -34,7 +35,9 @@
 
   <ItemGroup>
     <!-- La page de télécommande est embarquée dans l'exe -->
-    <EmbeddedResource Include="wwwroot\**\*" LogicalName="wwwroot/%(RecursiveDir)%(Filename)%(Extension)" />
+    <EmbeddedResource Include="wwwroot\*" LogicalName="wwwroot/%(Filename)%(Extension)" />
+    <!-- Icônes des applications (nom écrit à la main : %(RecursiveDir) mettrait un \ dans le nom de la ressource) -->
+    <EmbeddedResource Include="wwwroot\apps\*" LogicalName="wwwroot/apps/%(Filename)%(Extension)" />
     <Resource Include="Assets\app.ico" />
     <Resource Include="Assets\Fonts\*.ttf" /> <!-- Josefin Slab Bold (licence OFL) -->
     <!-- ...et servie aussi à la page du téléphone -->

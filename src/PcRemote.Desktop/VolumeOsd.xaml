@@ -31,18 +31,40 @@
             <Ellipse.RenderTransform>
                 <RotateTransform Angle="-90" />
             </Ellipse.RenderTransform>
+            <!-- Dégradé recalculé selon la couleur affichée (bleu pour le PC, rouge pour YouTube...) -->
             <Ellipse.Stroke>
                 <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
-                    <GradientStop Color="#8CC2FF" Offset="0" />
-                    <GradientStop Color="#4F8CFF" Offset="0.5" />
-                    <GradientStop Color="#3B6FE0" Offset="1" />
+                    <GradientStop x:Name="RingLight" Color="#8CC2FF" Offset="0" />
+                    <GradientStop x:Name="RingMain" Color="#4F8CFF" Offset="0.5" />
+                    <GradientStop x:Name="RingDark" Color="#3B6FE0" Offset="1" />
                 </LinearGradientBrush>
             </Ellipse.Stroke>
         </Ellipse>
 
-        <!-- Centre : niveau -->
-        <TextBlock x:Name="Number" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,0,0,4"
-                   FontFamily="/PcRemote;component/Assets/Fonts/#Josefin Slab Thin" FontWeight="Bold" FontSize="56"
-                   Foreground="White" Text="0" />
+        <!-- Lueur à la couleur de l'application, derrière le centre, quand on affiche une action -->
+        <Ellipse x:Name="Glow" Width="120" Height="120" Opacity="0" IsHitTestVisible="False">
+            <Ellipse.Fill>
+                <RadialGradientBrush>
+                    <GradientStop x:Name="GlowColor" Color="#664F8CFF" Offset="0" />
+                    <GradientStop Color="#004F8CFF" Offset="1" />
+                </RadialGradientBrush>
+            </Ellipse.Fill>
+        </Ellipse>
+
+        <!-- Centre : niveau (ou texte d'une action), ou icône d'une action ; légende dessous -->
+        <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,0,0,4">
+            <TextBlock x:Name="Number" HorizontalAlignment="Center"
+                       FontFamily="/PcRemote;component/Assets/Fonts/#Josefin Slab Thin" FontWeight="Bold" FontSize="56"
+                       Foreground="White" Text="0" />
+            <Viewbox x:Name="Glyph" Width="58" Height="58" Visibility="Collapsed" Margin="0,4,0,2">
+                <Canvas Width="24" Height="24">
+                    <Path x:Name="GlyphPath" Stroke="White" StrokeThickness="2"
+                          StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
+                </Canvas>
+            </Viewbox>
+            <TextBlock x:Name="Caption" HorizontalAlignment="Center" Visibility="Collapsed" Margin="0,2,0,0"
+                       FontFamily="/PcRemote;component/Assets/Fonts/#Josefin Slab Thin" FontWeight="Bold" FontSize="17"
+                       Foreground="#E6FFFFFF" />
+        </StackPanel>
     </Grid>
 </Window>

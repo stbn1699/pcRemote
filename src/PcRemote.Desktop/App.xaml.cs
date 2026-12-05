@@ -70,6 +70,10 @@ public partial class App : Application
         // Sélecteur de fenêtre piloté par la croix du téléphone.
         _windowPicker = new WindowSwitcher.WindowPicker(Hub, Dispatcher);
 
+        // Télécommandes des applications (zone « Applications » de l'accueil).
+        var youtube = new Apps.YouTubeRemote(Hub);
+        youtube.ActionDone += action => Dispatcher.BeginInvoke(() => (_osd ??= new VolumeOsd()).ShowAction(action));
+
         // Jauge à l'écran quand le volume change depuis le téléphone.
         Hub.VolumeChangedByRemote += volume => Dispatcher.BeginInvoke(() => (_osd ??= new VolumeOsd()).ShowVolume(volume));
 

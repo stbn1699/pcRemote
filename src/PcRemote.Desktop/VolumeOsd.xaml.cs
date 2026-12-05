@@ -4,12 +4,14 @@ using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Threading;
+using PcRemote.Desktop.Apps;
 
 namespace PcRemote.Desktop;
 
 /// <summary>
-/// Jauge de volume ronde, en bas à droite de l'écran principal, quand on change le volume depuis le téléphone.
-/// Le niveau est écrit au centre et l'anneau tourne autour. Elle ne prend jamais le focus et laisse passer les clics.
+/// Jauge ronde, en bas à droite de l'écran principal : le volume quand on le change depuis le téléphone
+/// (niveau au centre, l'anneau tourne autour), ou l'action envoyée à une application (icône, légende,
+/// anneau et lueur à la couleur de l'appli). Elle ne prend jamais le focus et laisse passer les clics.
 /// </summary>
 public partial class VolumeOsd : Window
 {
@@ -27,8 +29,26 @@ public partial class VolumeOsd : Window
         set => SetValue(LevelProperty, value);
     }
 
+    private static readonly Color DefaultColor = Color.FromRgb(0x4F, 0x8C, 0xFF);
+
+    /// <summary>Icônes des actions, dessinées sur 24 × 24 (mêmes dessins que sur le téléphone). Filled : forme pleine.</summary>
+    private static readonly Dictionary<string, (string Data, bool Filled)> Icons = new()
+    {
+        ["playpause"] = ("M3 5.5 v13 l9 -6.5 z M14 5.5 h2.6 v13 H14 z M18.6 5.5 h2.6 v13 h-2.6 z", true),
+        ["previous"] = ("M5 5 h2.6 v14 H5 z M19 5 v14 L8.5 12 z", true),
+        ["next"] = ("M16.4 5 H19 v14 h-2.6 z M5 5 v14 l10.5 -7 z", true),
+        ["fullscreen"] = ("M4 9 V4 h5 M20 9 V4 h-5 M4 15 v5 h5 M20 15 v5 h-5", false),
+        ["cinema"] = ("M2 6 h20 v12 H2 z M2 9.5 h20 M2 14.5 h20", false),
+        ["captions"] = ("M2.5 5 h19 v14 h-19 z M10.5 10.2 a2.2 2.2 0 1 0 0 3.6 M17.5 10.2 a2.2 2.2 0 1 0 0 3.6", false),
+        ["volume-up"] = ("M4 9 h4 l5 -4 v14 l-5 -4 H4 z M16.5 8.5 a5 5 0 0 1 0 7 M19.5 5.5 a9 9 0 0 1 0 13", false),
+        ["volume-down"] = ("M4 9 h4 l5 -4 v14 l-5 -4 H4 z M16.5 8.5 a5 5 0 0 1 0 7", false),
+    };
+
     private readonly DispatcherTimer _hideTimer;
     private bool _shown;
+    private bool _actionMode;
+    private ActionFeedback? _lastAction;
+    private DateTime _lastActionAt;
 
     public VolumeOsd()
     {
@@ -42,6 +62,15 @@ public partial class VolumeOsd : Window
     public void ShowVolume(int volume)
     {
         volume = Math.Clamp(volume, 0, 100);
+        if (_actionMode)
+        {
+            _actionMode = false;
+            SetColor(DefaultColor);
+            Number.Visibility = Visibility.Visible;
+            Glyph.Visibility = Caption.Visibility = Visibility.Collapsed;
+            Glow.BeginAnimation(OpacityProperty, null);
+            Glow.Opacity = 0;
+        }
         PlaceOnScreen();
         if (!IsVisible) Show();
 
@@ -62,6 +91,79 @@ public partial class VolumeOsd : Window
 
         _hideTimer.Stop();
         _hideTimer.Start();
+    }
+
+    /// <summary>Affiche l'action envoyée à une application : icône (ou texte) et légende, anneau qui se remplit à sa couleur.</summary>
+    public void ShowAction(ActionFeedback action)
+    {
+        _actionMode = true;
+        SetColor(ParseColor(action.Color));
+
+        if (action.Text is not null || action.Icon is null || !Icons.TryGetValue(action.Icon, out var icon))
+        {
+            Number.Text = action.Text ?? "";
+            Number.Visibility = Visibility.Visible;
+            Glyph.Visibility = Visibility.Collapsed;
+        }
+        else
+        {
+            GlyphPath.Data = Geometry.Parse(icon.Data);
+            GlyphPath.Fill = icon.Filled ? Brushes.White : null;
+            GlyphPath.StrokeThickness = icon.Filled ? 0 : 2;
+            Number.Visibility = Visibility.Collapsed;
+            Glyph.Visibility = Visibility.Visible;
+        }
+        Caption.Text = action.Caption;
+        Caption.Visibility = string.IsNullOrEmpty(action.Caption) ? Visibility.Collapsed : Visibility.Visible;
+
+        PlaceOnScreen();
+        if (!IsVisible) Show();
+
+        // Bouton maintenu (ex. −5 en continu) : on ne relance pas l'anneau à chaque répétition, juste un petit rebond.
+        var repeated = action == _lastAction && DateTime.UtcNow - _lastActionAt < TimeSpan.FromMilliseconds(500);
+        _lastAction = action;
+        _lastActionAt = DateTime.UtcNow;
+
+        if (!repeated)
+        {
+            // L'anneau se remplit d'un coup, comme une confirmation.
+            BeginAnimation(LevelProperty, new DoubleAnimation(0, 100, TimeSpan.FromMilliseconds(380)) { EasingFunction = Ease });
+            Glow.BeginAnimation(OpacityProperty, new DoubleAnimation(1, 0.45, TimeSpan.FromMilliseconds(600)) { EasingFunction = Ease });
+        }
+
+        if (!_shown)
+        {
+            _shown = true;
+            SlideIn(fromCorner: true);
+        }
+        else
+        {
+            SlideIn(fromCorner: false);
+            Pop(repeated ? 1.03 : 1.08);
+        }
+
+        _hideTimer.Stop();
+        _hideTimer.Start();
+    }
+
+    /// <summary>Couleur de l'anneau et de la lueur : la couleur donnée, une version claire et une version sombre.</summary>
+    private void SetColor(Color color)
+    {
+        RingLight.Color = Mix(color, Colors.White, 0.45);
+        RingMain.Color = color;
+        RingDark.Color = Mix(color, Colors.Black, 0.22);
+        GlowColor.Color = Color.FromArgb(0x70, color.R, color.G, color.B);
+    }
+
+    private static Color Mix(Color a, Color b, double amountOfB) => Color.FromRgb(
+        (byte)Math.Round(a.R + (b.R - a.R) * amountOfB),
+        (byte)Math.Round(a.G + (b.G - a.G) * amountOfB),
+        (byte)Math.Round(a.B + (b.B - a.B) * amountOfB));
+
+    private static Color ParseColor(string hex)
+    {
+        try { return (Color)ColorConverter.ConvertFromString(hex); }
+        catch (FormatException) { return DefaultColor; }
     }
 
     /// <summary>Le cercle glisse depuis le coin bas droite de l'écran jusqu'à sa place, avec un léger dépassement.</summary>
@@ -89,7 +191,7 @@ public partial class VolumeOsd : Window
     {
         var level = Math.Clamp(Level, 0, 100);
         var rounded = (int)Math.Round(level);
-        Number.Text = rounded.ToString();
+        if (!_actionMode) Number.Text = rounded.ToString();
 
         // Longueur du trait de l'anneau, exprimée en épaisseurs de trait (unité de StrokeDashArray).
         var circumference = Math.PI * (RingSize - RingThickness) / RingThickness;

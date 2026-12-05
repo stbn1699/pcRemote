@@ -32,6 +32,7 @@ public sealed class RemoteHub
     {
         Register("volume.up", () => VolumeChangedByRemote?.Invoke(SystemVolume.Change(+VolumeStep)));
         Register("volume.down", () => VolumeChangedByRemote?.Invoke(SystemVolume.Change(-VolumeStep)));
+        Register("home", () => _ = ShowScreenAsync(Screens.Home()));
     }
 
     /// <summary>Associe une action (envoyée par un bouton du téléphone) à ce qu'elle fait sur le PC.</summary>

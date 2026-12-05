@@ -15,7 +15,8 @@ public sealed record OpenWindow(IntPtr Handle, string Title, ImageSource? Icon, 
 public static class WindowList
 {
     /// <summary>Fenêtres de premier niveau visibles, de la plus récemment utilisée à la plus ancienne.</summary>
-    public static List<OpenWindow> Get(int max)
+    /// <param name="withIcons">false : ne récupère pas les icônes (plus rapide quand on ne cherche qu'un titre).</param>
+    public static List<OpenWindow> Get(int max, bool withIcons = true)
     {
         var result = new List<OpenWindow>();
         var ownPid = (uint)Environment.ProcessId;
@@ -25,14 +26,29 @@ public static class WindowList
             if (result.Count >= max) return false;
             if (!IsAltTabWindow(hwnd, ownPid)) return true;
 
-            var length = GetWindowTextLength(hwnd);
-            var title = new StringBuilder(length + 1);
-            GetWindowText(hwnd, title, title.Capacity);
-            result.Add(new OpenWindow(hwnd, title.ToString(), GetIcon(hwnd), IsIconic(hwnd)));
+            result.Add(new OpenWindow(hwnd, Title(hwnd), withIcons ? GetIcon(hwnd) : null, IsIconic(hwnd)));
             return true;
         }, IntPtr.Zero);
 
         return result;
+    }
+
+    /// <summary>Fenêtre actuellement au premier plan.</summary>
+    public static IntPtr Foreground => GetForegroundWindow();
+
+    public static string Title(IntPtr hwnd)
+    {
+        var title = new StringBuilder(GetWindowTextLength(hwnd) + 1);
+        GetWindowText(hwnd, title, title.Capacity);
+        return title.ToString();
+    }
+
+    /// <summary>Nom du programme qui possède la fenêtre (ex. "chrome"), ou null.</summary>
+    public static string? ProcessName(IntPtr hwnd)
+    {
+        GetWindowThreadProcessId(hwnd, out var pid);
+        try { using var p = Process.GetProcessById((int)pid); return p.ProcessName; }
+        catch { return null; }
     }
 
     /// <summary>

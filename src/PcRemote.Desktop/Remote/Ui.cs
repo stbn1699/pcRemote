@@ -15,10 +15,23 @@ public static class Ui
         ["items"] = items,
     };
 
+    /// <param name="icon">Petite image affichée à côté du titre (ex. l'icône de l'application).</param>
+    public static Dictionary<string, object?> Screen(string id, string title, object theme, string icon, params object[] items)
+    {
+        var screen = Screen(id, title, theme, items);
+        screen["icon"] = icon;
+        return screen;
+    }
+
     /// <param name="font">Police de la télécommande, servie par le PC (ex. "/fonts/JosefinSlab-Bold.ttf").</param>
+    /// <param name="accent">Couleur de base : boutons appuyés, lueurs, OK de la croix.</param>
+    /// <param name="edge">Couleur des contours des boutons et groupes (par défaut blanc translucide).</param>
     public static object Theme(string background = "#0f1115", string surface = "#1c2029", string accent = "#4f8cff", string text = "#f2f4f8",
-                               string? font = null)
-        => Clean(new() { ["background"] = background, ["surface"] = surface, ["accent"] = accent, ["text"] = text, ["font"] = font });
+                               string? font = null, string? edge = null)
+        => Clean(new()
+        {
+            ["background"] = background, ["surface"] = surface, ["accent"] = accent, ["text"] = text, ["font"] = font, ["edge"] = edge,
+        });
 
     public static object Row(params object[] items) => new { type = "row", items };
 
@@ -32,7 +45,7 @@ public static class Ui
     /// <param name="image">URL d'une image (remplace l'icône si présente).</param>
     /// <param name="repeat">Répète l'action tant que le bouton est maintenu.</param>
     /// <param name="svg">Nom d'une icône dessinée connue de la page (ex. "windows", "close").</param>
-    /// <param name="style">"wide" : bouton bas et large, icône et libellé côte à côte.</param>
+    /// <param name="style">"wide" : bouton bas et large, icône et libellé côte à côte ; "tool" : bouton moyen, icône au-dessus du libellé.</param>
     public static object Button(string action, string label, string? icon = null, string? image = null, bool repeat = false, string? color = null,
                                 string? svg = null, string? style = null)
         => Clean(new()
@@ -47,6 +60,14 @@ public static class Ui
             ["svg"] = svg,
             ["style"] = style,
         });
+
+    /// <summary>Zone de tuiles carrées (ex. « Applications »).</summary>
+    public static object Apps(string title, params object[] tiles) => new { type = "apps", title, items = tiles };
+
+    /// <summary>Tuile carrée avec une image (ex. le logo d'une application) et son nom dessous.</summary>
+    /// <param name="color">Couleur de la lueur à l'appui (#RRGGBB).</param>
+    public static object Tile(string action, string label, string image, string color)
+        => new { type = "tile", action, label, image, color };
 
     /// <summary>Croix directionnelle avec un bouton OK au centre.</summary>
     public static object DPad(string up, string down, string left, string right, string ok)
