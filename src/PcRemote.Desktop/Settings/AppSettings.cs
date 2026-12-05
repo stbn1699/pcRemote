@@ -4,10 +4,16 @@ using System.Text.Json;
 
 namespace PcRemote.Desktop.Settings;
 
-/// <summary>Réglages du PC, enregistrés dans %APPDATA%\PcRemote\settings.json.</summary>
+/// <summary>
+/// Réglages du PC, enregistrés dans %APPDATA%\PcRemote\settings.json
+/// (%APPDATA%\PcRemote.Dev pour la version de développement, qui a donc sa propre clé et son propre port).
+/// </summary>
 public sealed class AppSettings
 {
-    public int Port { get; set; } = 8765;
+    public int Port { get; set; } = Edition.DefaultPort;
+
+    /// <summary>Lancer PC Remote à l'ouverture de la session Windows (version officielle uniquement).</summary>
+    public bool StartWithWindows { get; set; } = true;
 
     /// <summary>Clé d'appairage : contenue dans le QR code, exigée de chaque téléphone.</summary>
     public string PairingToken { get; set; } = "";
@@ -16,7 +22,7 @@ public sealed class AppSettings
     public string? PreferredAddress { get; set; }
 
     private static readonly string FilePath =
-        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "PcRemote", "settings.json");
+        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), Edition.DataFolder, "settings.json");
 
     private static readonly JsonSerializerOptions Json = new() { WriteIndented = true };
 

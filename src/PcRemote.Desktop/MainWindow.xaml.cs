@@ -30,6 +30,13 @@ public partial class MainWindow : Window
         App.Hub.ClientsChanged += count => Dispatcher.BeginInvoke(() => UpdateStatus(count));
 
         VersionItem.Header = $"Version {Updater.DisplayVersion}";
+        Title = Edition.Name;
+        if (Edition.IsDev)
+        {
+            DevBadge.Visibility = Visibility.Visible;
+            StartupItem.Visibility = Visibility.Collapsed; // seule la version officielle se lance avec Windows
+        }
+        StartupItem.IsChecked = App.Settings.StartWithWindows;
         ShowUpdate(App.AvailableUpdate);
         App.UpdateChecked += release => Dispatcher.BeginInvoke(() => ShowUpdate(release));
     }
@@ -108,7 +115,7 @@ public partial class MainWindow : Window
     private void RefreshQr()
     {
         if (_current is null) { QrImage.Source = null; return; }
-        var url = $"http://{_current.Ip}:{App.Settings.Port}/#t={App.Settings.PairingToken}&n={Uri.EscapeDataString(Environment.MachineName)}";
+        var url = $"http://{_current.Ip}:{App.Settings.Port}/#t={App.Settings.PairingToken}&n={Uri.EscapeDataString(Edition.IsDev ? $"{Environment.MachineName} (dev)" : Environment.MachineName)}";
 
         using var data = new QRCodeGenerator().CreateQrCode(url, QRCodeGenerator.ECCLevel.M);
         var png = new PngByteQRCode(data).GetGraphic(20, [0x0F, 0x11, 0x15], [0xFF, 0xFF, 0xFF], drawQuietZones: false);
@@ -161,6 +168,17 @@ public partial class MainWindow : Window
         var menu = MenuButton.ContextMenu!;
         menu.PlacementTarget = MenuButton;
         menu.IsOpen = true;
+    }
+
+    private void Startup_Click(object sender, RoutedEventArgs e)
+    {
+        try { App.SetStartWithWindows(StartupItem.IsChecked); }
+        catch (Exception ex)
+        {
+            StartupItem.IsChecked = App.Settings.StartWithWindows;
+            MessageBox.Show(this, $"Impossible de modifier le lancement au démarrage.\n\n{ex.Message}", Edition.Name,
+                MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
     }
 
     private async void ResetPairing_Click(object sender, RoutedEventArgs e)

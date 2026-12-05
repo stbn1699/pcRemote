@@ -9,8 +9,6 @@ namespace PcRemote.Desktop;
 
 public partial class App : Application
 {
-    private const string InstanceName = "PcRemote.Desktop.SingleInstance";
-
     private Mutex? _singleInstance;
     private EventWaitHandle? _showSignal;
     private WinForms.NotifyIcon? _tray;
@@ -32,8 +30,9 @@ public partial class App : Application
         base.OnStartup(e);
 
         // Une seule instance : si l'app tourne déjà, on lui demande juste d'afficher sa fenêtre.
-        _singleInstance = new Mutex(true, InstanceName, out var isFirst);
-        _showSignal = new EventWaitHandle(false, EventResetMode.AutoReset, InstanceName + ".Show", out _);
+        // La version de dev a son propre verrou : elle tourne à côté de la version officielle.
+        _singleInstance = new Mutex(true, Edition.InstanceName, out var isFirst);
+        _showSignal = new EventWaitHandle(false, EventResetMode.AutoReset, Edition.InstanceName + ".Show", out _);
 
         // Juste après une mise à jour : l'ancienne version est en train de se fermer, on attend qu'elle libère la place.
         if (!isFirst && e.Args.Contains(Updater.AfterUpdateArgument))
@@ -52,6 +51,10 @@ public partial class App : Application
         Updater.CleanUp();
         Settings = AppSettings.Load();
 
+        // Seule la version officielle se lance avec Windows : la version de dev ne touche jamais à ce réglage.
+        if (!Edition.IsDev)
+            try { StartupRegistration.Apply(Settings.StartWithWindows); } catch { /* registre inaccessible : tant pis */ }
+
         try
         {
             _server = new RemoteServer(Settings, Hub);
@@ -59,8 +62,8 @@ public partial class App : Application
         }
         catch (IOException ex)
         {
-            MessageBox.Show($"Impossible de démarrer PC Remote sur le port {Settings.Port}.\n\n{ex.Message}",
-                "PC Remote", MessageBoxButton.OK, MessageBoxImage.Error);
+            MessageBox.Show($"Impossible de démarrer {Edition.Name} sur le port {Settings.Port}.\n\n{ex.Message}",
+                Edition.Name, MessageBoxButton.OK, MessageBoxImage.Error);
             Shutdown();
             return;
         }
@@ -80,8 +83,12 @@ public partial class App : Application
         // Jauge à l'écran quand le volume change depuis le téléphone.
         Hub.VolumeChangedByRemote += volume => Dispatcher.BeginInvoke(() => (_osd ??= new VolumeOsd()).ShowVolume(volume));
 
-        _window = new MainWindow();
-        _window.Show();
+        // Lancé avec Windows : on reste discret, près de l'horloge.
+        if (!e.Args.Contains(StartupRegistration.StartupArgument))
+        {
+            _window = new MainWindow();
+            _window.Show();
+        }
 
         _ = WatchUpdatesAsync();
     }
@@ -96,6 +103,14 @@ public partial class App : Application
         }
     }
 
+    /// <summary>Active ou coupe le lancement avec Windows (version officielle).</summary>
+    public void SetStartWithWindows(bool enabled)
+    {
+        StartupRegistration.Apply(enabled);
+        Settings.StartWithWindows = enabled;
+        Settings.Save();
+    }
+
     public async Task<ReleaseInfo?> CheckForUpdatesAsync(bool notify)
     {
         var release = await Updater.CheckAsync();
@@ -104,8 +119,8 @@ public partial class App : Application
         UpdateChecked?.Invoke(release);
 
         // Fenêtre cachée : on prévient par une bulle près de l'horloge (une fois par version).
-        if (notify && isNew && _window is { IsVisible: false } && _tray is not null)
-            _tray.ShowBalloonTip(5000, $"PC Remote {release!.Version} est disponible",
+        if (notify && isNew && _window is not { IsVisible: true } && _tray is not null)
+            _tray.ShowBalloonTip(5000, $"{Edition.Name} {release!.Version} est disponible",
                 "Ouvre PC Remote pour faire la mise à jour.", WinForms.ToolTipIcon.Info);
         return release;
     }
@@ -113,14 +128,14 @@ public partial class App : Application
     private void CreateTray()
     {
         var menu = new WinForms.ContextMenuStrip();
-        menu.Items.Add("Ouvrir PC Remote", null, (_, _) => ShowWindow());
+        menu.Items.Add($"Ouvrir {Edition.Name}", null, (_, _) => ShowWindow());
         menu.Items.Add(new WinForms.ToolStripSeparator());
         menu.Items.Add("Quitter", null, (_, _) => Quit());
 
         _tray = new WinForms.NotifyIcon
         {
             Icon = System.Drawing.Icon.ExtractAssociatedIcon(Environment.ProcessPath!),
-            Text = "PC Remote",
+            Text = Edition.Name,
             ContextMenuStrip = menu,
             Visible = true,
         };
@@ -143,7 +158,7 @@ public partial class App : Application
         if (!_trayHintShown && _tray is not null)
         {
             _trayHintShown = true;
-            _tray.ShowBalloonTip(3000, "PC Remote continue en arrière-plan",
+            _tray.ShowBalloonTip(3000, $"{Edition.Name} continue en arrière-plan",
                 "La télécommande reste active. Clic droit sur l'icône près de l'horloge pour quitter.", WinForms.ToolTipIcon.Info);
         }
     }

@@ -19,6 +19,10 @@
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                     <Image Source="Assets/app.ico" Width="18" Height="18" />
                     <TextBlock Text="PC Remote" Margin="10,2,0,0" FontFamily="{StaticResource Josefin}" FontWeight="Bold" FontSize="16" />
+                    <Border x:Name="DevBadge" Visibility="Collapsed" Margin="10,1,0,0" Padding="7,1,7,0" CornerRadius="6" Background="#E5884D"
+                            VerticalAlignment="Center" ToolTip="Version de développement : réglages, port et code d'association séparés de la version officielle">
+                        <TextBlock Text="DEV" FontFamily="{StaticResource Josefin}" FontWeight="Bold" FontSize="12" Foreground="#0F1115" />
+                    </Border>
                 </StackPanel>
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
                     <Button x:Name="MenuButton" Style="{StaticResource IconButton}" Content="&#xE712;" ToolTip="Options"
@@ -27,6 +31,7 @@
                             <ContextMenu Placement="Bottom">
                                 <MenuItem Header="Nouveau code d'association" Click="ResetPairing_Click" />
                                 <MenuItem Header="Rechercher une mise à jour" Click="CheckUpdates_Click" />
+                                <MenuItem x:Name="StartupItem" Header="Lancer au démarrage de Windows" IsCheckable="True" Click="Startup_Click" />
                                 <Separator />
                                 <MenuItem x:Name="VersionItem" Header="Version" IsEnabled="False" />
                                 <Separator />

@@ -3,6 +3,26 @@
 Toutes les nouveautés de PC Remote, version par version.
 L'app PC et l'app Android se mettent à jour d'elles-mêmes quand une nouvelle version sort.
 
+## 1.5.0 — Toujours prêt
+
+### 🚀 Lancement avec Windows
+
+- PC Remote démarre tout seul à l'ouverture de la session, discrètement près de l'horloge : le téléphone peut s'y connecter sans rien lancer.
+- Option **Lancer au démarrage de Windows** dans le menu ⋯ pour le couper (activée par défaut).
+
+### 🧪 Version de développement séparée
+
+Une version compilée sur place (version de dev) peut maintenant tourner **en même temps** que la version officielle, sans la gêner :
+
+| | Officielle | Dev |
+| --- | --- | --- |
+| Port | 8765 | 8766 |
+| Réglages et code d'association | `%APPDATA%\PcRemote` | `%APPDATA%\PcRemote.Dev` |
+| Nom | PC Remote | PC Remote (dev), badge **DEV** |
+| Lancement avec Windows, mises à jour | oui | non |
+
+> Pour essayer la version de dev avec le téléphone, scanne son QR code avec l'appareil photo : la télécommande s'ouvre dans le navigateur et l'app reste associée à la version officielle.
+
 ## 1.4.0 — Trackpad
 
 ### 🖱️ Le téléphone devient un trackpad
