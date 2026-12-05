@@ -1,7 +1,9 @@
 # PC Remote
 
 Utiliser son téléphone Android comme télécommande pour son PC Windows.
-Pour l'instant : monter / baisser le son, avec une jauge qui s'affiche à l'écran du PC.
+- **Volume** : monter / baisser le son, avec une jauge qui s'affiche à l'écran du PC.
+- **Changer de fenêtre** : le PC affiche une grille des fenêtres ouvertes (aperçus en direct) et le téléphone
+  devient une croix directionnelle avec OK au centre pour choisir la fenêtre à mettre au premier plan.
 
 ## Principe
 
@@ -77,8 +79,10 @@ Cette clé ne doit jamais être publiée ni perdue : sans elle, les téléphones
 src/PcRemote.Desktop/          App Windows (WPF + serveur local)
   MainWindow.xaml              Fenêtre : QR code, adresse, état
   VolumeOsd.xaml               Jauge ronde affichée en bas à droite de l'écran
-  Remote/RemoteHub.cs          Écran envoyé au téléphone (HomeScreen) et actions (volume.up, volume.down)
-  Remote/Ui.cs                 Briques d'interface : Screen, Group, Row, Button, Label
+  Remote/Screens.cs            Écrans envoyés au téléphone (accueil, croix du sélecteur de fenêtre)
+  Remote/RemoteHub.cs          Téléphones connectés, écran courant et actions (Register)
+  Remote/Ui.cs                 Briques d'interface : Screen, Group, Row, Button, DPad, Label
+  WindowSwitcher/              Sélecteur de fenêtre : liste des fenêtres, grille plein écran, activation
   Remote/RemoteServer.cs       Serveur HTTP + WebSocket
   Audio/SystemVolume.cs        Volume Windows (Core Audio)
   Settings/AppSettings.cs      Réglages (%APPDATA%\PcRemote\settings.json)

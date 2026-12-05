@@ -65,6 +65,29 @@
   .segmented .btn.pressed { transform:none; box-shadow:none;
     background: linear-gradient(135deg, rgba(140,194,255,.28), rgba(79,140,255,.30) 50%, rgba(59,111,224,.40)); }
   .segmented .btn.pressed .icon { text-shadow: 0 0 18px rgba(140,194,255,.9), 0 2px 8px rgba(0,0,0,.6); }
+
+  /* Bouton large : icône et libellé côte à côte */
+  button.btn.wide { min-height:64px; flex-direction:row; gap:12px; width:100%; max-width:340px; margin:0 auto; }
+  button.btn.wide .cap { font-size:18px; opacity:1; }
+  button.btn svg { width:24px; height:24px; filter: drop-shadow(0 2px 6px rgba(0,0,0,.6)); }
+
+  /* Croix directionnelle : un disque, quatre flèches, OK au centre */
+  .dpad { width:min(78vw, 300px); aspect-ratio:1; margin:8px auto 18px; border-radius:50%;
+    display:grid; grid-template-columns:repeat(3, 1fr); grid-template-rows:repeat(3, 1fr);
+    border:1.5px solid transparent;
+    background: linear-gradient(var(--bg), var(--bg)) padding-box, linear-gradient(rgba(255,255,255,.22), rgba(255,255,255,.22)) border-box;
+    box-shadow: 0 8px 22px rgba(0,0,0,.5); }
+  .dpad button { border:0; background:none; color:#fff; padding:0; font:inherit; touch-action:manipulation;
+    display:flex; align-items:center; justify-content:center; border-radius:50%; transition: background .12s; }
+  .dpad .arrow svg { width:40px; height:40px; filter: drop-shadow(0 2px 6px rgba(0,0,0,.6)); transition: transform .1s; }
+  .dpad .arrow.pressed { background: radial-gradient(circle, rgba(79,140,255,.38), transparent 70%); }
+  .dpad .arrow.pressed svg { color:#8CC2FF; transform:scale(.9); filter: drop-shadow(0 0 10px rgba(140,194,255,.9)); }
+  .dpad .up { grid-area: 1 / 2; } .dpad .left { grid-area: 2 / 1; } .dpad .right { grid-area: 2 / 3; } .dpad .down { grid-area: 3 / 2; }
+  .dpad .ok { grid-area: 2 / 2; margin:8%; font-size:30px; border:2px solid transparent;
+    background: linear-gradient(var(--bg), var(--bg)) padding-box, linear-gradient(135deg, #8CC2FF, #4F8CFF 50%, #3B6FE0) border-box;
+    box-shadow: 0 0 22px rgba(79,140,255,.35), 0 6px 16px rgba(0,0,0,.5); text-shadow: 0 2px 8px rgba(0,0,0,.6);
+    transition: transform .12s cubic-bezier(.3,1.6,.6,1), background .12s; }
+  .dpad .ok.pressed { transform:scale(.93); background: linear-gradient(135deg, #8CC2FF, #4F8CFF 50%, #3B6FE0) border-box; }
 </style>
 </head>
 <body>
@@ -160,10 +183,37 @@
 
   // Petites icônes connues de la page, utilisables par le PC par leur nom.
   const icons = {
+    windows: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="14" height="12" rx="2"/><path d="M7 7V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-2"/></svg>',
+    close: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+    chevron: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"/></svg>',
     volume: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/><path d="M19.5 5.5a9 9 0 0 1 0 13"/></svg>',
   };
 
   const builders = {
+    dpad(item) {
+      const a = item.actions || {};
+      const el = document.createElement('div');
+      el.className = 'dpad';
+      const rotation = { up: 0, right: 90, down: 180, left: 270 };
+      for (const dir of ['up', 'left', 'right', 'down']) {
+        if (!a[dir]) continue;
+        const b = document.createElement('button');
+        b.className = `arrow ${dir}`;
+        b.setAttribute('aria-label', dir);
+        b.innerHTML = icons.chevron;
+        b.firstChild.style.rotate = `${rotation[dir]}deg`;
+        attachPress(b, { action: a[dir] });
+        el.append(b);
+      }
+      if (a.ok) {
+        const ok = document.createElement('button');
+        ok.className = 'ok';
+        ok.textContent = 'OK';
+        attachPress(ok, { action: a.ok });
+        el.append(ok);
+      }
+      return el;
+    },
     group(item) {
       const el = document.createElement('section');
       el.className = 'group';
@@ -197,8 +247,9 @@
     },
     button(item) {
       const el = document.createElement('button');
-      el.className = 'btn';
+      el.className = 'btn' + (item.style ? ` ${item.style}` : '');
       if (item.label) el.setAttribute('aria-label', item.label);
+      if (icons[item.svg]) el.insertAdjacentHTML('beforeend', icons[item.svg]);
       if (item.color) el.style.background = item.color;
       if (item.image) { const img = document.createElement('img'); img.src = item.image; img.alt = ''; el.append(img); }
       else if (item.icon) { const s = document.createElement('span'); s.className = 'icon'; s.textContent = item.icon; el.append(s); }

@@ -17,8 +17,9 @@ public sealed class RemoteHub
 
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
     private readonly ConcurrentDictionary<Guid, Client> _clients = new();
-    private readonly Dictionary<string, Action> _actions;
+    private readonly ConcurrentDictionary<string, Action> _actions = new();
     private int _lastVolume = -1;
+    private object _screen = Screens.Home();
 
     /// <summary>Nombre de téléphones connectés (déclenché à chaque connexion / déconnexion).</summary>
     public event Action<int>? ClientsChanged;
@@ -29,21 +30,21 @@ public sealed class RemoteHub
 
     public RemoteHub()
     {
-        _actions = new()
-        {
-            ["volume.up"] = () => VolumeChangedByRemote?.Invoke(SystemVolume.Change(+VolumeStep)),
-            ["volume.down"] = () => VolumeChangedByRemote?.Invoke(SystemVolume.Change(-VolumeStep)),
-        };
+        Register("volume.up", () => VolumeChangedByRemote?.Invoke(SystemVolume.Change(+VolumeStep)));
+        Register("volume.down", () => VolumeChangedByRemote?.Invoke(SystemVolume.Change(-VolumeStep)));
     }
 
-    /// <summary>Écran d'accueil envoyé au téléphone.</summary>
-    private static object HomeScreen() => Ui.Screen(
-        id: "home",
-        title: "PC Remote",
-        theme: Ui.Theme(font: "/fonts/JosefinSlab-Bold.ttf"),
-        Ui.Group("Volume", icon: "volume",
-            Ui.Button("volume.down", "Baisser le volume", icon: "−", repeat: true),
-            Ui.Button("volume.up", "Monter le volume", icon: "+", repeat: true)));
+    /// <summary>Associe une action (envoyée par un bouton du téléphone) à ce qu'elle fait sur le PC.</summary>
+    public void Register(string action, Action handler) => _actions[action] = handler;
+
+    /// <summary>Change l'écran affiché sur tous les téléphones (et celui des prochains qui se connectent).</summary>
+    public async Task ShowScreenAsync(object screen)
+    {
+        _screen = screen;
+        var message = new { type = "render", screen };
+        foreach (var c in _clients.Values)
+            try { await c.SendAsync(message, CancellationToken.None); } catch { /* client en cours de déconnexion */ }
+    }
 
     private Dictionary<string, object?> CurrentState() => new() { ["volume"] = SafeVolume() };
 
@@ -54,7 +55,7 @@ public sealed class RemoteHub
         ClientsChanged?.Invoke(_clients.Count);
         try
         {
-            await client.SendAsync(new { type = "render", screen = HomeScreen() }, ct);
+            await client.SendAsync(new { type = "render", screen = _screen }, ct);
             await client.SendAsync(new { type = "state", values = CurrentState() }, ct);
 
             var buffer = new byte[4096];

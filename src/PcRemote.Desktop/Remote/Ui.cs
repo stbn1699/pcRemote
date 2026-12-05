@@ -31,7 +31,10 @@ public static class Ui
     /// <param name="icon">Emoji ou texte court affiché en gros.</param>
     /// <param name="image">URL d'une image (remplace l'icône si présente).</param>
     /// <param name="repeat">Répète l'action tant que le bouton est maintenu.</param>
-    public static object Button(string action, string label, string? icon = null, string? image = null, bool repeat = false, string? color = null)
+    /// <param name="svg">Nom d'une icône dessinée connue de la page (ex. "windows", "close").</param>
+    /// <param name="style">"wide" : bouton bas et large, icône et libellé côte à côte.</param>
+    public static object Button(string action, string label, string? icon = null, string? image = null, bool repeat = false, string? color = null,
+                                string? svg = null, string? style = null)
         => Clean(new()
         {
             ["type"] = "button",
@@ -41,7 +44,13 @@ public static class Ui
             ["image"] = image,
             ["repeat"] = repeat ? true : null,
             ["color"] = color,
+            ["svg"] = svg,
+            ["style"] = style,
         });
+
+    /// <summary>Croix directionnelle avec un bouton OK au centre.</summary>
+    public static object DPad(string up, string down, string left, string right, string ok)
+        => new { type = "dpad", actions = new { up, down, left, right, ok } };
 
     /// <summary>Texte affiché ; avec <paramref name="bind"/>, "{value}" est remplacé par la valeur d'état correspondante.</summary>
     public static object Label(string text, string? bind = null, string size = "md")

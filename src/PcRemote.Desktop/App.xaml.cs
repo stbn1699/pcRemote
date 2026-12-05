@@ -17,6 +17,7 @@ public partial class App : Application
     private RemoteServer? _server;
     private MainWindow? _window;
     private VolumeOsd? _osd;
+    private WindowSwitcher.WindowPicker? _windowPicker;
     private bool _trayHintShown;
 
     public AppSettings Settings { get; private set; } = null!;
@@ -65,6 +66,9 @@ public partial class App : Application
         }
 
         CreateTray();
+
+        // Sélecteur de fenêtre piloté par la croix du téléphone.
+        _windowPicker = new WindowSwitcher.WindowPicker(Hub, Dispatcher);
 
         // Jauge à l'écran quand le volume change depuis le téléphone.
         Hub.VolumeChangedByRemote += volume => Dispatcher.BeginInvoke(() => (_osd ??= new VolumeOsd()).ShowVolume(volume));
