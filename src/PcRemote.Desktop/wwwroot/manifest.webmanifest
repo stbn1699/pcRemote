@@ -1,0 +1,9 @@
+{
+  "name": "PC Remote",
+  "short_name": "PC Remote",
+  "start_url": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0f1115",
+  "theme_color": "#0f1115"
+}

@@ -1,0 +1,48 @@
+<Window x:Class="PcRemote.Desktop.VolumeOsd"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="PC Remote - Volume"
+        Width="260" Height="260"
+        WindowStyle="None" AllowsTransparency="True" Background="Transparent"
+        ResizeMode="NoResize" Topmost="True" ShowInTaskbar="False" ShowActivated="False" Focusable="False"
+        UseLayoutRounding="True">
+
+    <!-- La fenêtre est collée au coin bas droite : le cercle en sort en glissant, et y retourne en disparaissant. -->
+    <Grid x:Name="Card" Width="170" Height="170" HorizontalAlignment="Right" VerticalAlignment="Bottom"
+          Margin="0,0,28,28" Opacity="0" RenderTransformOrigin="0.5,0.5">
+        <Grid.RenderTransform>
+            <TransformGroup>
+                <ScaleTransform x:Name="CardScale" ScaleX="1" ScaleY="1" />
+                <TranslateTransform x:Name="CardMove" X="200" Y="200" />
+            </TransformGroup>
+        </Grid.RenderTransform>
+        <!-- Pas de fond : seuls l'anneau et le chiffre s'affichent, avec une ombre pour rester lisibles sur n'importe quel fond -->
+        <Grid.Effect>
+            <DropShadowEffect BlurRadius="12" ShadowDepth="2" Direction="270" Opacity="0.75" Color="Black" />
+        </Grid.Effect>
+
+        <!-- Piste de la jauge -->
+        <Ellipse Width="156" Height="156" Stroke="#59FFFFFF" StrokeThickness="4.5" />
+
+        <!-- Jauge : un trait en pointillés dont la longueur suit le volume, qui part du haut -->
+        <Ellipse x:Name="Ring" Width="156" Height="156" StrokeThickness="4.5"
+                 StrokeDashCap="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                 RenderTransformOrigin="0.5,0.5">
+            <Ellipse.RenderTransform>
+                <RotateTransform Angle="-90" />
+            </Ellipse.RenderTransform>
+            <Ellipse.Stroke>
+                <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                    <GradientStop Color="#8CC2FF" Offset="0" />
+                    <GradientStop Color="#4F8CFF" Offset="0.5" />
+                    <GradientStop Color="#3B6FE0" Offset="1" />
+                </LinearGradientBrush>
+            </Ellipse.Stroke>
+        </Ellipse>
+
+        <!-- Centre : niveau -->
+        <TextBlock x:Name="Number" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,0,0,4"
+                   FontFamily="/PcRemote;component/Assets/Fonts/#Josefin Slab Thin" FontWeight="Bold" FontSize="56"
+                   Foreground="White" Text="0" />
+    </Grid>
+</Window>

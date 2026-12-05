@@ -1,0 +1,68 @@
+using System.Net.WebSockets;
+using System.Reflection;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
+using PcRemote.Desktop.Settings;
+
+namespace PcRemote.Desktop.Remote;
+
+/// <summary>Serveur local auquel se connectent les téléphones (page de télécommande + WebSocket).</summary>
+public sealed class RemoteServer(AppSettings settings, RemoteHub hub) : IAsyncDisposable
+{
+    /// <summary>Code de fermeture envoyé au téléphone quand sa clé d'appairage n'est pas (ou plus) valide.</summary>
+    public const int UnpairedCloseCode = 4401;
+
+    private WebApplication? _app;
+    private CancellationTokenSource? _cts;
+
+    public async Task StartAsync()
+    {
+        var builder = WebApplication.CreateBuilder(new WebApplicationOptions { ContentRootPath = AppContext.BaseDirectory });
+        builder.WebHost.UseUrls($"http://0.0.0.0:{settings.Port}");
+        builder.Logging.ClearProviders();
+
+        var app = builder.Build();
+        app.UseWebSockets(new WebSocketOptions { KeepAliveInterval = TimeSpan.FromSeconds(15) });
+
+        app.MapGet("/", () => Embedded("index.html", "text/html; charset=utf-8"));
+        app.MapGet("/manifest.webmanifest", () => Embedded("manifest.webmanifest", "application/manifest+json"));
+        app.MapGet("/fonts/{file}", (string file) => Resource($"fonts/{file}", "font/ttf"));
+        app.MapGet("/ping", () => Results.Text("pcremote")); // l'app mobile s'en sert pour vérifier que le PC répond
+
+        app.Map("/ws", async (HttpContext ctx) =>
+        {
+            if (!ctx.WebSockets.IsWebSocketRequest) { ctx.Response.StatusCode = 400; return; }
+            using var socket = await ctx.WebSockets.AcceptWebSocketAsync();
+
+            if (!settings.IsValidToken(ctx.Request.Query["t"]))
+            {
+                await socket.CloseAsync((WebSocketCloseStatus)UnpairedCloseCode, "unpaired", CancellationToken.None);
+                return;
+            }
+            await hub.HandleAsync(socket, ctx.RequestAborted);
+        });
+
+        _cts = new CancellationTokenSource();
+        _ = Task.Run(() => hub.WatchStateAsync(_cts.Token));
+
+        await app.StartAsync();
+        _app = app;
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        _cts?.Cancel();
+        if (_app is not null) await _app.DisposeAsync();
+    }
+
+    private static IResult Embedded(string name, string contentType) => Resource($"wwwroot/{name}", contentType);
+
+    private static IResult Resource(string logicalName, string contentType)
+    {
+        var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream(logicalName);
+        return stream is null ? Results.NotFound() : Results.Stream(stream, contentType);
+    }
+}

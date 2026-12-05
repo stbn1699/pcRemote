@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0f1115">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="/manifest.webmanifest">
+<title>PC Remote</title>
+<style>
+  /* Ce fichier est un simple "moteur d'affichage" : tout le contenu vient du PC. */
+  :root { --bg:#0f1115; --surface:#1c2029; --accent:#4f8cff; --text:#f2f4f8; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin:0; height:100%; background:var(--bg); color:var(--text);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; user-select:none; -webkit-user-select:none; }
+  body { display:flex; flex-direction:column; padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom)); }
+  header { display:flex; align-items:center; justify-content:space-between; margin-bottom:24px; }
+  header h1 { font-size:20px; margin:0; font-weight:600; }
+  #status { width:10px; height:10px; border-radius:50%; background:#e5484d; transition:background .2s; }
+  #status.on { background:#30a46c; }
+  .tools { display:flex; align-items:center; gap:14px; }
+  #menu { border:0; background:none; color:var(--text); font-size:26px; line-height:1; padding:0 4px; opacity:.8; }
+  main { flex:1; display:flex; flex-direction:column; justify-content:center; gap:16px; }
+  .row { display:flex; gap:16px; }
+  .row > * { flex:1; }
+  .label { text-align:center; }
+  .label.sm { font-size:14px; opacity:.65; text-transform:uppercase; letter-spacing:.08em; }
+  .label.md { font-size:18px; }
+  .label.lg { font-size:32px; font-weight:600; }
+  .label.xl { font-size:64px; font-weight:700; font-variant-numeric: tabular-nums; }
+  button.btn { border:0; border-radius:20px; background:var(--surface); color:var(--text);
+    min-height:120px; padding:16px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px;
+    font:inherit; font-size:16px; touch-action:manipulation; transition:transform .06s, background .06s; }
+  button.btn .icon { font-size:40px; line-height:1; }
+  button.btn img { width:48px; height:48px; object-fit:contain; }
+  #offline { text-align:center; opacity:.6; }
+  body { font-family: var(--font, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif); }
+
+  /* Boutons dans le style de la jauge du PC : fond transparent, contour fin, ombre, dégradé bleu lumineux à l'appui */
+  button.btn { border:1.5px solid transparent; border-radius:22px; color:#fff; min-height:150px;
+    background: linear-gradient(var(--bg), var(--bg)) padding-box, linear-gradient(rgba(255,255,255,.28), rgba(255,255,255,.28)) border-box;
+    box-shadow: 0 8px 22px rgba(0,0,0,.5);
+    transition: transform .12s cubic-bezier(.3,1.6,.6,1), box-shadow .15s, background .15s; }
+  button.btn .icon { font-size:72px; line-height:1; padding-top:.08em; text-shadow: 0 2px 8px rgba(0,0,0,.6); }
+  button.btn .cap { font-size:17px; letter-spacing:.04em; opacity:.85; text-shadow: 0 1px 4px rgba(0,0,0,.6); }
+  button.btn.pressed { transform:scale(.95);
+    background: linear-gradient(var(--bg), var(--bg)) padding-box, linear-gradient(135deg, #8CC2FF, #4F8CFF 50%, #3B6FE0) border-box;
+    box-shadow: 0 0 26px rgba(79,140,255,.5), 0 8px 22px rgba(0,0,0,.5); }
+
+  /* Groupe : un titre (ex. "Volume") et des boutons collés qui vont ensemble */
+  .group { width:100%; max-width:340px; margin:0 auto; padding:14px 14px 14px; border-radius:24px;
+    border:1.5px solid transparent;
+    background: linear-gradient(var(--bg), var(--bg)) padding-box, linear-gradient(rgba(255,255,255,.22), rgba(255,255,255,.22)) border-box;
+    box-shadow: 0 8px 22px rgba(0,0,0,.5); }
+  .group-title { display:flex; align-items:center; justify-content:center; gap:9px; margin:2px 0 12px;
+    font-size:19px; letter-spacing:.03em; text-shadow: 0 1px 4px rgba(0,0,0,.6); }
+  .group-title svg { width:20px; height:20px; opacity:.85; }
+  .segmented { display:flex; border-radius:16px; overflow:hidden; background:rgba(255,255,255,.045); }
+  .segmented .btn { flex:1; min-height:92px; border:0; border-radius:0; background:transparent; box-shadow:none; }
+  .segmented .btn + .btn { border-left:1px solid rgba(255,255,255,.12); }
+  .segmented .btn .icon { font-size:50px; }
+  .segmented .btn .cap { display:none; }
+  .segmented .btn.pressed { transform:none; box-shadow:none;
+    background: linear-gradient(135deg, rgba(140,194,255,.28), rgba(79,140,255,.30) 50%, rgba(59,111,224,.40)); }
+  .segmented .btn.pressed .icon { text-shadow: 0 0 18px rgba(140,194,255,.9), 0 2px 8px rgba(0,0,0,.6); }
+</style>
+</head>
+<body>
+  <header>
+    <h1 id="title">PC Remote</h1>
+    <div class="tools"><div id="status" title="Connexion au PC"></div><button id="menu" aria-label="Menu" hidden>⋯</button></div>
+  </header>
+  <main id="root"><p id="offline">Connexion au PC…</p></main>
+
+<script>
+(() => {
+  const root = document.getElementById('root');
+  const statusDot = document.getElementById('status');
+  const state = {};
+  const bindings = []; // { el, bind, text }
+  let ws = null;
+
+  // ---------- Appairage ----------
+  // Le QR code du PC contient http://<pc>:<port>/#t=<clé>. La clé reste dans le fragment (#), elle n'est
+  // donc jamais envoyée dans l'adresse de la page ; on la garde pour les visites suivantes.
+  const hash = new URLSearchParams(location.hash.slice(1));
+  if (hash.get('t')) localStorage.setItem('pcremote.token', hash.get('t'));
+  if (hash.get('app')) sessionStorage.setItem('pcremote.app', '1');
+  if (location.hash) history.replaceState(null, '', location.pathname);
+  let token = localStorage.getItem('pcremote.token') || '';
+  const inApp = sessionStorage.getItem('pcremote.app') === '1';
+
+  // Dans l'app Android : bouton ⋯ qui ouvre le menu de l'app (changer de PC...).
+  if (inApp) {
+    const menu = document.getElementById('menu');
+    menu.hidden = false;
+    menu.addEventListener('click', () => { location.href = 'pcremote://menu'; });
+  }
+
+  function showUnpaired() {
+    if (inApp) { location.href = 'pcremote://unpaired'; return; } // l'app Android reprend la main
+    document.getElementById('title').textContent = 'PC Remote';
+    const p = document.createElement('p');
+    p.id = 'offline';
+    p.textContent = 'Ce téléphone n’est pas appairé. Scanne le QR code affiché dans PC Remote sur le PC.';
+    root.replaceChildren(p);
+  }
+
+  // ---------- Connexion ----------
+  function connect() {
+    if (!token) { showUnpaired(); return; }
+    ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws?t=${encodeURIComponent(token)}`);
+    ws.onopen = () => statusDot.classList.add('on');
+    ws.onclose = (e) => {
+      statusDot.classList.remove('on');
+      if (e.code === 4401) { localStorage.removeItem('pcremote.token'); token = ''; showUnpaired(); return; }
+      setTimeout(connect, 1000);
+    };
+    ws.onerror = () => ws.close();
+    ws.onmessage = (e) => {
+      const msg = JSON.parse(e.data);
+      if (msg.type === 'render') render(msg.screen);
+      else if (msg.type === 'state') { Object.assign(state, msg.values); refreshBindings(); }
+    };
+  }
+  function send(action) {
+    if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ type: 'action', action }));
+  }
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && (!ws || ws.readyState > 1)) connect();
+  });
+
+  // ---------- Rendu de l'écran décrit par le PC ----------
+  function render(screen) {
+    const t = screen.theme || {};
+    const css = document.documentElement.style;
+    if (t.background) { css.setProperty('--bg', t.background); document.querySelector('meta[name=theme-color]').content = t.background; }
+    if (t.surface) css.setProperty('--surface', t.surface);
+    if (t.accent) css.setProperty('--accent', t.accent);
+    if (t.text) css.setProperty('--text', t.text);
+    if (t.font) loadFont(t.font);
+    document.getElementById('title').textContent = screen.title || '';
+    document.title = screen.title || 'PC Remote';
+
+    bindings.length = 0;
+    root.replaceChildren(...(screen.items || []).map(build).filter(Boolean));
+    refreshBindings();
+  }
+
+  // Police fournie par le PC (fichier .ttf servi par PC Remote).
+  function loadFont(url) {
+    const face = new FontFace('RemoteFont', `url(${url})`);
+    face.load().then(f => {
+      document.fonts.add(f);
+      document.documentElement.style.setProperty('--font', '"RemoteFont", system-ui, sans-serif');
+    }).catch(() => { /* police indisponible : on garde celle du téléphone */ });
+  }
+
+  // Petites icônes connues de la page, utilisables par le PC par leur nom.
+  const icons = {
+    volume: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/><path d="M19.5 5.5a9 9 0 0 1 0 13"/></svg>',
+  };
+
+  const builders = {
+    group(item) {
+      const el = document.createElement('section');
+      el.className = 'group';
+      if (item.title) {
+        const t = document.createElement('div');
+        t.className = 'group-title';
+        if (icons[item.icon]) t.innerHTML = icons[item.icon];
+        const span = document.createElement('span');
+        span.textContent = item.title;
+        t.append(span);
+        el.append(t);
+      }
+      const seg = document.createElement('div');
+      seg.className = 'segmented';
+      seg.append(...(item.items || []).map(build).filter(Boolean));
+      el.append(seg);
+      return el;
+    },
+    row(item) {
+      const el = document.createElement('div');
+      el.className = 'row';
+      el.append(...(item.items || []).map(build).filter(Boolean));
+      return el;
+    },
+    label(item) {
+      const el = document.createElement('div');
+      el.className = `label ${item.size || 'md'}`;
+      el.textContent = item.text || '';
+      if (item.bind) bindings.push({ el, bind: item.bind, text: item.text || '{value}' });
+      return el;
+    },
+    button(item) {
+      const el = document.createElement('button');
+      el.className = 'btn';
+      if (item.label) el.setAttribute('aria-label', item.label);
+      if (item.color) el.style.background = item.color;
+      if (item.image) { const img = document.createElement('img'); img.src = item.image; img.alt = ''; el.append(img); }
+      else if (item.icon) { const s = document.createElement('span'); s.className = 'icon'; s.textContent = item.icon; el.append(s); }
+      if (item.label) { const s = document.createElement('span'); s.className = 'cap'; s.textContent = item.label; el.append(s); }
+      attachPress(el, item);
+      return el;
+    },
+  };
+
+  function build(item) {
+    const b = builders[item && item.type];
+    return b ? b(item) : null; // type inconnu : ignoré (le PC peut être plus récent que la page)
+  }
+
+  function refreshBindings() {
+    for (const { el, bind, text } of bindings) {
+      const v = state[bind];
+      el.textContent = text.replace('{value}', v === undefined || v < 0 ? '–' : v);
+    }
+  }
+
+  // Appui court = 1 action ; maintien = répétition si "repeat".
+  function attachPress(el, item) {
+    let delay = null, interval = null;
+    const stop = () => {
+      el.classList.remove('pressed');
+      clearTimeout(delay); clearInterval(interval); delay = interval = null;
+    };
+    el.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      el.setPointerCapture(e.pointerId);
+      el.classList.add('pressed');
+      if (navigator.vibrate) navigator.vibrate(10);
+      send(item.action);
+      if (item.repeat) delay = setTimeout(() => { interval = setInterval(() => send(item.action), 120); }, 400);
+    });
+    ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(ev => el.addEventListener(ev, stop));
+    el.addEventListener('contextmenu', (e) => e.preventDefault());
+  }
+
+  connect();
+})();
+</script>
+</body>
+</html>

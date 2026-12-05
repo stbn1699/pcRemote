@@ -1,0 +1,113 @@
+using System.IO;
+using System.Windows;
+using PcRemote.Desktop.Remote;
+using PcRemote.Desktop.Settings;
+using WinForms = System.Windows.Forms;
+
+namespace PcRemote.Desktop;
+
+public partial class App : Application
+{
+    private const string InstanceName = "PcRemote.Desktop.SingleInstance";
+
+    private Mutex? _singleInstance;
+    private EventWaitHandle? _showSignal;
+    private WinForms.NotifyIcon? _tray;
+    private RemoteServer? _server;
+    private MainWindow? _window;
+    private VolumeOsd? _osd;
+    private bool _trayHintShown;
+
+    public AppSettings Settings { get; private set; } = null!;
+    public RemoteHub Hub { get; } = new();
+
+    protected override async void OnStartup(StartupEventArgs e)
+    {
+        base.OnStartup(e);
+
+        // Une seule instance : si l'app tourne déjà, on lui demande juste d'afficher sa fenêtre.
+        _singleInstance = new Mutex(true, InstanceName, out var isFirst);
+        _showSignal = new EventWaitHandle(false, EventResetMode.AutoReset, InstanceName + ".Show", out _);
+        if (!isFirst)
+        {
+            _showSignal.Set();
+            Shutdown();
+            return;
+        }
+        ThreadPool.RegisterWaitForSingleObject(_showSignal, (_, _) => Dispatcher.Invoke(ShowWindow), null, -1, false);
+
+        Settings = AppSettings.Load();
+
+        try
+        {
+            _server = new RemoteServer(Settings, Hub);
+            await _server.StartAsync();
+        }
+        catch (IOException ex)
+        {
+            MessageBox.Show($"Impossible de démarrer PC Remote sur le port {Settings.Port}.\n\n{ex.Message}",
+                "PC Remote", MessageBoxButton.OK, MessageBoxImage.Error);
+            Shutdown();
+            return;
+        }
+
+        CreateTray();
+
+        // Jauge à l'écran quand le volume change depuis le téléphone.
+        Hub.VolumeChangedByRemote += volume => Dispatcher.BeginInvoke(() => (_osd ??= new VolumeOsd()).ShowVolume(volume));
+
+        _window = new MainWindow();
+        _window.Show();
+    }
+
+    private void CreateTray()
+    {
+        var menu = new WinForms.ContextMenuStrip();
+        menu.Items.Add("Ouvrir PC Remote", null, (_, _) => ShowWindow());
+        menu.Items.Add(new WinForms.ToolStripSeparator());
+        menu.Items.Add("Quitter", null, (_, _) => Quit());
+
+        _tray = new WinForms.NotifyIcon
+        {
+            Icon = System.Drawing.Icon.ExtractAssociatedIcon(Environment.ProcessPath!),
+            Text = "PC Remote",
+            ContextMenuStrip = menu,
+            Visible = true,
+        };
+        _tray.MouseClick += (_, e) => { if (e.Button == WinForms.MouseButtons.Left) ShowWindow(); };
+    }
+
+    public void ShowWindow()
+    {
+        _window ??= new MainWindow();
+        _window.Show();
+        if (_window.WindowState == WindowState.Minimized) _window.WindowState = WindowState.Normal;
+        _window.Activate();
+    }
+
+    /// <summary>Appelé quand on ferme la fenêtre : la télécommande continue de fonctionner en arrière-plan.</summary>
+    public void HideToTray()
+    {
+        _window?.Hide();
+        if (!_trayHintShown && _tray is not null)
+        {
+            _trayHintShown = true;
+            _tray.ShowBalloonTip(3000, "PC Remote continue en arrière-plan",
+                "La télécommande reste active. Clic droit sur l'icône près de l'horloge pour quitter.", WinForms.ToolTipIcon.Info);
+        }
+    }
+
+    public async void Quit()
+    {
+        if (_tray is not null) { _tray.Visible = false; _tray.Dispose(); }
+        if (_server is not null) await _server.DisposeAsync();
+        Shutdown();
+    }
+
+    protected override void OnExit(ExitEventArgs e)
+    {
+        _tray?.Dispose();
+        _singleInstance?.Dispose();
+        base.OnExit(e);
+    }
+}

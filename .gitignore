@@ -1,10 +1,5 @@
-.idea
-
-/apps/backend/node_modules/*
-/apps/backend/package-lock.json
-
-/apps/desktop/node_modules/*
-/apps/desktop/package-lock.json
-
-/apps/mobile/node_modules/*
-/apps/mobile/package-lock.json
+bin/
+obj/
+publish/
+.vs/
+*.user

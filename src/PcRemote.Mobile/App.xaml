@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<Application xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="PcRemote.Mobile.App">
+    <Application.Resources>
+        <Color x:Key="Bg">#0F1115</Color>
+        <Color x:Key="Surface">#1C2029</Color>
+        <Color x:Key="Accent">#4F8CFF</Color>
+        <Color x:Key="Text">#F2F4F8</Color>
+        <Color x:Key="Muted">#8B93A5</Color>
+    </Application.Resources>
+</Application>

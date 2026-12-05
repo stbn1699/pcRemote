@@ -1,0 +1,55 @@
+namespace PcRemote.Desktop.Remote;
+
+/// <summary>
+/// Petit "langage" d'interface envoyé au téléphone. Le téléphone ne connaît que ces briques
+/// (screen, row, button, label) et dessine ce que le PC lui décrit.
+/// Ajouter un écran (ex. télécommande YouTube) = ajouter une description ici, sans toucher au téléphone.
+/// </summary>
+public static class Ui
+{
+    public static Dictionary<string, object?> Screen(string id, string title, object theme, params object[] items) => new()
+    {
+        ["id"] = id,
+        ["title"] = title,
+        ["theme"] = theme,
+        ["items"] = items,
+    };
+
+    /// <param name="font">Police de la télécommande, servie par le PC (ex. "/fonts/JosefinSlab-Bold.ttf").</param>
+    public static object Theme(string background = "#0f1115", string surface = "#1c2029", string accent = "#4f8cff", string text = "#f2f4f8",
+                               string? font = null)
+        => Clean(new() { ["background"] = background, ["surface"] = surface, ["accent"] = accent, ["text"] = text, ["font"] = font });
+
+    public static object Row(params object[] items) => new { type = "row", items };
+
+    /// <summary>Boutons collés sous un même titre, pour montrer qu'ils vont ensemble (ex. Volume : − | +).</summary>
+    /// <param name="icon">Nom d'une icône connue de la page (ex. "volume").</param>
+    public static object Group(string title, string? icon, params object[] items)
+        => Clean(new() { ["type"] = "group", ["title"] = title, ["icon"] = icon, ["items"] = items });
+
+    /// <param name="action">Identifiant envoyé au PC quand on appuie.</param>
+    /// <param name="icon">Emoji ou texte court affiché en gros.</param>
+    /// <param name="image">URL d'une image (remplace l'icône si présente).</param>
+    /// <param name="repeat">Répète l'action tant que le bouton est maintenu.</param>
+    public static object Button(string action, string label, string? icon = null, string? image = null, bool repeat = false, string? color = null)
+        => Clean(new()
+        {
+            ["type"] = "button",
+            ["action"] = action,
+            ["label"] = label,
+            ["icon"] = icon,
+            ["image"] = image,
+            ["repeat"] = repeat ? true : null,
+            ["color"] = color,
+        });
+
+    /// <summary>Texte affiché ; avec <paramref name="bind"/>, "{value}" est remplacé par la valeur d'état correspondante.</summary>
+    public static object Label(string text, string? bind = null, string size = "md")
+        => Clean(new() { ["type"] = "label", ["text"] = text, ["bind"] = bind, ["size"] = size });
+
+    private static Dictionary<string, object?> Clean(Dictionary<string, object?> d)
+    {
+        foreach (var key in d.Where(kv => kv.Value is null).Select(kv => kv.Key).ToList()) d.Remove(key);
+        return d;
+    }
+}
