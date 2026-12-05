@@ -1,4 +1,4 @@
-using System.Runtime.InteropServices;
+using static PcRemote.Desktop.Input.NativeInput;
 
 namespace PcRemote.Desktop.Input;
 
@@ -18,7 +18,7 @@ public static class Keyboard
         inputs.Add(KeyInput(key, up: false));
         inputs.Add(KeyInput(key, up: true));
         foreach (var m in modifiers.Reverse()) inputs.Add(KeyInput(m, up: true));
-        SendInput((uint)inputs.Count, inputs.ToArray(), Marshal.SizeOf<INPUT>());
+        Send(inputs.ToArray());
     }
 
     /// <summary>Tape un texte tel quel (caractères Unicode, indépendant de la disposition du clavier).</summary>
@@ -30,7 +30,7 @@ public static class Keyboard
             inputs.Add(new INPUT { type = INPUT_KEYBOARD, u = new InputUnion { ki = new KEYBDINPUT { wScan = c, dwFlags = KEYEVENTF_UNICODE } } });
             inputs.Add(new INPUT { type = INPUT_KEYBOARD, u = new InputUnion { ki = new KEYBDINPUT { wScan = c, dwFlags = KEYEVENTF_UNICODE | KEYEVENTF_KEYUP } } });
         }
-        SendInput((uint)inputs.Count, inputs.ToArray(), Marshal.SizeOf<INPUT>());
+        Send(inputs.ToArray());
     }
 
     /// <summary>Clic gauche à une position de l'écran (pixels physiques) ; le curseur revient ensuite à sa place.</summary>
@@ -38,8 +38,7 @@ public static class Keyboard
     {
         GetCursorPos(out var previous);
         SetCursorPos(x, y);
-        var inputs = new[] { MouseInput(MOUSEEVENTF_LEFTDOWN), MouseInput(MOUSEEVENTF_LEFTUP) };
-        SendInput((uint)inputs.Length, inputs, Marshal.SizeOf<INPUT>());
+        Send(NativeInput.Mouse(MOUSEEVENTF_LEFTDOWN), NativeInput.Mouse(MOUSEEVENTF_LEFTUP));
         SetCursorPos(previous.X, previous.Y);
     }
 
@@ -50,25 +49,6 @@ public static class Keyboard
         return new INPUT { type = INPUT_KEYBOARD, u = new InputUnion { ki = new KEYBDINPUT { wVk = vk, wScan = (ushort)MapVirtualKey(vk, 0), dwFlags = flags } } };
     }
 
-    private static INPUT MouseInput(uint flags) => new() { type = INPUT_MOUSE, u = new InputUnion { mi = new MOUSEINPUT { dwFlags = flags } } };
-
     // Flèches, Inser, Suppr... : touches "étendues" (sinon Windows les confond avec le pavé numérique).
     private static bool IsExtended(ushort vk) => vk is >= 0x21 and <= 0x2E;
-
-    // ---- Win32 ----
-
-    private const uint INPUT_MOUSE = 0, INPUT_KEYBOARD = 1;
-    private const uint KEYEVENTF_EXTENDEDKEY = 0x1, KEYEVENTF_KEYUP = 0x2, KEYEVENTF_UNICODE = 0x4;
-    private const uint MOUSEEVENTF_LEFTDOWN = 0x2, MOUSEEVENTF_LEFTUP = 0x4;
-
-    [StructLayout(LayoutKind.Sequential)] private struct INPUT { public uint type; public InputUnion u; }
-    [StructLayout(LayoutKind.Explicit)] private struct InputUnion { [FieldOffset(0)] public MOUSEINPUT mi; [FieldOffset(0)] public KEYBDINPUT ki; }
-    [StructLayout(LayoutKind.Sequential)] private struct MOUSEINPUT { public int dx, dy; public uint mouseData, dwFlags, time; public IntPtr dwExtraInfo; }
-    [StructLayout(LayoutKind.Sequential)] private struct KEYBDINPUT { public ushort wVk, wScan; public uint dwFlags, time; public IntPtr dwExtraInfo; }
-    [StructLayout(LayoutKind.Sequential)] private struct POINT { public int X, Y; }
-
-    [DllImport("user32.dll")] private static extern uint SendInput(uint count, INPUT[] inputs, int size);
-    [DllImport("user32.dll")] private static extern uint MapVirtualKey(uint code, uint mapType);
-    [DllImport("user32.dll")] private static extern bool GetCursorPos(out POINT point);
-    [DllImport("user32.dll")] private static extern bool SetCursorPos(int x, int y);
 }

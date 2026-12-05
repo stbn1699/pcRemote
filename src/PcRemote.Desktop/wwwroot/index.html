@@ -152,6 +152,41 @@
     border-top-color:var(--accent); animation: spin .8s linear infinite; }
   @keyframes spin { to { transform: rotate(360deg); } }
   .dpad .ok.pressed { transform:scale(.93); background: var(--accent-gradient) border-box; }
+
+  /* Trackpad : grande zone tactile qui occupe la place disponible, boutons de la souris en dessous */
+  main > .trackpad { flex:1 1 auto; }
+  .trackpad { width:100%; max-width:480px; margin:0 auto; display:flex; flex-direction:column; gap:14px; }
+  .pad { flex:1; min-height:240px; position:relative; border-radius:26px; touch-action:none;
+    border:1.5px solid transparent;
+    background: radial-gradient(circle at var(--px, 50%) var(--py, 50%), color-mix(in srgb, var(--accent) 16%, transparent), transparent 55%) padding-box,
+      linear-gradient(var(--bg), var(--bg)) padding-box, linear-gradient(var(--edge), var(--edge)) border-box;
+    box-shadow: 0 8px 22px rgba(0,0,0,.5); transition: box-shadow .15s; }
+  .pad:not(.touching) { background: linear-gradient(var(--bg), var(--bg)) padding-box, linear-gradient(var(--edge), var(--edge)) border-box; }
+  .pad.touching { box-shadow: 0 0 22px color-mix(in srgb, var(--accent) 30%, transparent), 0 8px 22px rgba(0,0,0,.5); }
+  .pad.dragging { background: radial-gradient(circle at var(--px, 50%) var(--py, 50%), color-mix(in srgb, var(--accent) 34%, transparent), transparent 60%) padding-box,
+      linear-gradient(var(--bg), var(--bg)) padding-box, var(--accent-gradient) border-box; }
+  .pad .hint { position:absolute; inset:auto 0 16px; text-align:center; font-size:14px; opacity:.4; letter-spacing:.03em; pointer-events:none; }
+  .mouse-buttons { display:grid; grid-template-columns:1fr 78px 1fr; height:150px; border-radius:24px; overflow:hidden;
+    border:1.5px solid transparent;
+    background: linear-gradient(var(--bg), var(--bg)) padding-box, linear-gradient(var(--edge), var(--edge)) border-box;
+    box-shadow: 0 8px 22px rgba(0,0,0,.5); }
+  .mouse-buttons button { border:0; background:transparent; color:#fff; font:inherit; padding:0; touch-action:none;
+    display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px; transition: background .1s; }
+  .mouse-buttons .cap { font-size:16px; letter-spacing:.04em; opacity:.85; text-shadow: 0 1px 4px rgba(0,0,0,.6); }
+  /* Molette : bande tactile entre les deux boutons (glisser pour défiler, toucher en haut / en bas pour un cran) */
+  .wheel { position:relative; touch-action:none; display:flex; flex-direction:column; align-items:center; justify-content:space-between;
+    padding:10px 0; border-left:1px solid rgba(255,255,255,.12); border-right:1px solid rgba(255,255,255,.12); transition: background .1s; }
+  .wheel svg { width:20px; height:20px; opacity:.45; transition: opacity .1s, color .1s; }
+  .wheel .grip { flex:1; width:26px; margin:6px 0; border-radius:8px; opacity:.35;
+    background: repeating-linear-gradient(to bottom, currentColor 0 2px, transparent 2px 9px); background-position-y: var(--grip, 0px); }
+  .wheel.active { background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 12%, transparent),
+      color-mix(in srgb, var(--accent) 30%, transparent), color-mix(in srgb, var(--accent) 12%, transparent)); }
+  .wheel.active .grip { opacity:.8; color: var(--accent-light); }
+  .wheel.up svg:first-child, .wheel.down svg:last-child { opacity:1; color: var(--accent-light); filter: drop-shadow(0 0 8px var(--accent-light)); }
+  .mouse-buttons button.pressed {
+    background: linear-gradient(135deg, color-mix(in srgb, var(--accent-light) 28%, transparent),
+      color-mix(in srgb, var(--accent) 30%, transparent) 50%, color-mix(in srgb, var(--accent-dark) 40%, transparent)); }
+  .mouse-buttons button.pressed svg { color: var(--accent-light); filter: drop-shadow(0 0 10px var(--accent-light)); }
 </style>
 </head>
 <body>
@@ -236,6 +271,7 @@
 
     bindings.length = 0;
     closeSearch();
+    releaseMouse();
     root.replaceChildren(...(screen.items || []).map(build).filter(Boolean));
     refreshBindings();
   }
@@ -267,6 +303,7 @@
     search: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg>',
     back: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg>',
     apps: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/></svg>',
+    trackpad: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="3.5" width="18" height="17" rx="3"/><path d="M3 14.5h18M12 14.5v6"/></svg>',
     volume: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/><path d="M19.5 5.5a9 9 0 0 1 0 13"/></svg>',
   };
 
@@ -293,6 +330,36 @@
         attachPress(ok, { action: a.ok });
         el.append(ok);
       }
+      return el;
+    },
+    trackpad() {
+      const el = document.createElement('div');
+      el.className = 'trackpad';
+      const pad = document.createElement('div');
+      pad.className = 'pad';
+      pad.innerHTML = '<div class="hint">Glisse pour déplacer · touche pour cliquer</div>';
+      setupPad(pad);
+      const bar = document.createElement('div');
+      bar.className = 'mouse-buttons';
+      const btn = (cls, html, label) => {
+        const b = document.createElement('button');
+        b.className = cls;
+        b.setAttribute('aria-label', label);
+        b.innerHTML = html;
+        return b;
+      };
+      const left = btn('left', '<span class="cap">Gauche</span>', 'Clic gauche');
+      const right = btn('right', '<span class="cap">Droit</span>', 'Clic droit');
+      holdButton(left, 'left');
+      holdButton(right, 'right');
+      const wheel = document.createElement('div');
+      wheel.className = 'wheel';
+      wheel.setAttribute('aria-label', 'Molette : glisser pour défiler, toucher au centre pour le clic central');
+      wheel.innerHTML = `${icons.chevron}<div class="grip"></div>${icons.chevron}`;
+      wheel.lastChild.style.rotate = '180deg';
+      setupWheel(wheel);
+      bar.append(left, wheel, right);
+      el.append(pad, bar);
       return el;
     },
     group(item) {
@@ -502,6 +569,207 @@
       closeSearch();
     });
     return el;
+  }
+
+  // ---------- Trackpad ----------
+  // Les gestes sont interprétés ici ; le PC reçoit des messages souris simples (déplacement, bouton, molette).
+  const WHEEL_NOTCH = 120;
+  function sendMouse(op, data) {
+    if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ type: 'mouse', op, ...data }));
+  }
+  // Boutons enfoncés depuis le téléphone : relâchés si l'écran change ou si l'app passe en arrière-plan.
+  const heldButtons = new Set();
+  function mouseDown(button) { if (!heldButtons.has(button)) { heldButtons.add(button); sendMouse('down', { button }); } }
+  function mouseUp(button) { if (heldButtons.delete(button)) sendMouse('up', { button }); }
+  function releaseMouse() { for (const b of [...heldButtons]) mouseUp(b); }
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState !== 'visible') releaseMouse(); });
+
+  // Bouton de la souris : appuyé tant que le doigt reste dessus (permet de glisser en bougeant sur le pavé).
+  function holdButton(el, button) {
+    const release = () => { el.classList.remove('pressed'); mouseUp(button); };
+    el.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      el.setPointerCapture(e.pointerId);
+      el.classList.add('pressed');
+      if (navigator.vibrate) navigator.vibrate(10);
+      mouseDown(button);
+    });
+    ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(ev => el.addEventListener(ev, release));
+    el.addEventListener('contextmenu', (e) => e.preventDefault());
+  }
+
+  // Molette : glisser le pouce pousse la page (vers le bas = remonter dans la page, comme sur un écran tactile).
+  // Toucher le haut ou le bas : un cran, puis en continu si on reste appuyé ; toucher le centre : clic central.
+  function setupWheel(el) {
+    const SLOP = 6;           // déplacement toléré (px) pour un toucher
+    const SPEED = 5.5;        // unités de molette par pixel glissé (un cran ≈ 22 px)
+    const HOLD_MS = 350;      // appui maintenu en haut / en bas : défilement continu
+    let id = null, startY = 0, lastY = 0, zone = 0, moved = false, wheel = 0, grip = 0, frame = 0;
+    let hold = null, repeat = null;
+
+    const notch = () => sendMouse('scroll', { delta: zone * WHEEL_NOTCH });
+    const flush = () => {
+      frame = 0;
+      const delta = Math.trunc(wheel);
+      wheel -= delta;
+      if (delta) sendMouse('scroll', { delta });
+    };
+    const stopTimers = () => { clearTimeout(hold); clearInterval(repeat); hold = repeat = null; };
+
+    el.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      if (id !== null) return;
+      id = e.pointerId;
+      try { el.setPointerCapture(id); } catch { }
+      const r = el.getBoundingClientRect();
+      const part = (e.clientY - r.top) / r.height;
+      zone = part < 1 / 3 ? 1 : part > 2 / 3 ? -1 : 0; // haut : +1 (monter), bas : -1, centre : 0
+      startY = lastY = e.clientY; moved = false; wheel = 0;
+      el.classList.add('active');
+      if (zone) {
+        el.classList.add(zone > 0 ? 'up' : 'down');
+        hold = setTimeout(() => {
+          if (navigator.vibrate) navigator.vibrate(10);
+          notch();
+          repeat = setInterval(notch, 110);
+        }, HOLD_MS);
+      }
+    });
+
+    el.addEventListener('pointermove', (e) => {
+      if (e.pointerId !== id) return;
+      const dy = e.clientY - lastY;
+      lastY = e.clientY;
+      if (!moved) {
+        if (Math.abs(e.clientY - startY) <= SLOP || repeat) return;
+        moved = true;
+        stopTimers();
+        el.classList.remove('up', 'down');
+      }
+      wheel += dy * SPEED;
+      grip += dy;
+      el.style.setProperty('--grip', `${grip}px`);
+      if (!frame) frame = requestAnimationFrame(flush);
+    });
+
+    function end(e) {
+      if (e.pointerId !== id) return;
+      id = null;
+      const wasRepeating = repeat !== null;
+      stopTimers();
+      el.classList.remove('active', 'up', 'down');
+      if (moved) { cancelAnimationFrame(frame); flush(); return; }
+      if (wasRepeating || e.type === 'pointercancel') return;
+      if (navigator.vibrate) navigator.vibrate(10);
+      if (zone) notch();
+      else sendMouse('click', { button: 'middle' });
+    }
+    ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(ev => el.addEventListener(ev, end));
+    el.addEventListener('contextmenu', (e) => e.preventDefault());
+  }
+
+  function setupPad(pad) {
+    const TAP_MS = 250;       // un appui plus long n'est pas un « toucher »
+    const TAP_SLOP = 10;      // déplacement toléré (px) pour un toucher
+    const DOUBLE_MS = 280;    // délai pour enchaîner un deuxième toucher (double-clic, glisser)
+    const SPEED = 1.7;        // pixels du PC par pixel du téléphone, au ralenti
+    const ACCEL = 1.3;        // le curseur va plus loin quand le doigt va vite
+    const SCROLL = 3;         // unités de molette par pixel (deux doigts)
+
+    const pointers = new Map(); // id -> { x, y, sx, sy }
+    let startTime = 0, moved = false, maxPointers = 0;
+    let pendingClick = null; // clic retardé : on attend de savoir si un deuxième toucher suit
+    let secondTouch = false; // toucher qui suit de près un premier toucher : double-clic ou glisser
+    let dragging = false;
+    let lastMoveTime = 0;
+    const acc = { dx: 0, dy: 0, wheel: 0 };
+    let frame = 0;
+
+    function flush() {
+      frame = 0;
+      const dx = Math.trunc(acc.dx), dy = Math.trunc(acc.dy), wheel = Math.trunc(acc.wheel);
+      acc.dx -= dx; acc.dy -= dy; acc.wheel -= wheel;
+      if (dx || dy) sendMouse('move', { dx, dy });
+      if (wheel) sendMouse('scroll', { delta: wheel });
+    }
+    const schedule = () => { if (!frame) frame = requestAnimationFrame(flush); };
+
+    function startDrag() {
+      dragging = true;
+      pad.classList.add('dragging');
+      if (navigator.vibrate) navigator.vibrate(20);
+      mouseDown('left');
+    }
+    function endDrag() {
+      if (!dragging) return;
+      dragging = false;
+      pad.classList.remove('dragging');
+      flush();
+      mouseUp('left');
+    }
+    function click(count) {
+      if (navigator.vibrate) navigator.vibrate(12);
+      sendMouse('click', { button: 'left', count });
+    }
+    function glow(e) {
+      const r = pad.getBoundingClientRect();
+      pad.style.setProperty('--px', `${e.clientX - r.left}px`);
+      pad.style.setProperty('--py', `${e.clientY - r.top}px`);
+    }
+
+    pad.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      try { pad.setPointerCapture(e.pointerId); } catch { /* pointeur déjà relâché */ }
+      pointers.set(e.pointerId, { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY });
+      maxPointers = Math.max(maxPointers, pointers.size);
+      if (pointers.size === 1) {
+        startTime = e.timeStamp; lastMoveTime = e.timeStamp; moved = false; maxPointers = 1;
+        secondTouch = pendingClick !== null;
+        clearTimeout(pendingClick); pendingClick = null;
+        pad.classList.add('touching');
+        glow(e);
+      } else {
+        secondTouch = false; // deux doigts : défilement (ou clic droit si on touche juste)
+      }
+    });
+
+    pad.addEventListener('pointermove', (e) => {
+      const p = pointers.get(e.pointerId);
+      if (!p) return;
+      const dx = e.clientX - p.x, dy = e.clientY - p.y;
+      p.x = e.clientX; p.y = e.clientY;
+      if (!moved && Math.hypot(e.clientX - p.sx, e.clientY - p.sy) > TAP_SLOP) {
+        moved = true;
+        if (secondTouch && pointers.size === 1) startDrag(); // toucher puis appui maintenu en glissant
+      }
+      if (!moved) return;
+      glow(e);
+      if (pointers.size >= 2) {
+        // Défilement à deux doigts, sens « naturel » : on pousse la page comme sur un écran tactile.
+        acc.wheel += dy / pointers.size * SCROLL;
+      } else if (maxPointers === 1) {
+        const dt = Math.max(1, e.timeStamp - lastMoveTime);
+        const speed = Math.hypot(dx, dy) / dt; // px par ms
+        const gain = SPEED * (1 + ACCEL * Math.min(speed, 3));
+        acc.dx += dx * gain; acc.dy += dy * gain;
+      }
+      lastMoveTime = e.timeStamp;
+      schedule();
+    });
+
+    function end(e) {
+      if (!pointers.delete(e.pointerId) || pointers.size > 0) return;
+      pad.classList.remove('touching');
+      const tap = !moved && e.timeStamp - startTime < TAP_MS;
+      if (dragging) endDrag();
+      else if (maxPointers >= 2) { if (tap) { if (navigator.vibrate) navigator.vibrate(12); sendMouse('click', { button: 'right' }); } }
+      else if (secondTouch) click(tap ? 2 : 1); // deuxième toucher rapide : double-clic ; appui long sans bouger : simple clic
+      else if (tap) pendingClick = setTimeout(() => { pendingClick = null; click(1); }, DOUBLE_MS);
+      secondTouch = false;
+    }
+    ['pointerup', 'pointercancel'].forEach(ev => pad.addEventListener(ev, end));
+    pad.addEventListener('lostpointercapture', end);
+    pad.addEventListener('contextmenu', (e) => e.preventDefault());
   }
 
   function build(item) {

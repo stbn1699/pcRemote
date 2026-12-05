@@ -19,6 +19,7 @@ public sealed class RemoteHub
     private readonly ConcurrentDictionary<Guid, Client> _clients = new();
     private readonly ConcurrentDictionary<string, Action<string?>> _actions = new();
     private readonly ConcurrentDictionary<string, Func<string, CancellationToken, Task<object>>> _searches = new();
+    private readonly ConcurrentDictionary<string, Action<JsonElement>> _messages = new();
     private int _lastVolume = -1;
     private object _screen = Screens.Home();
 
@@ -44,6 +45,12 @@ public sealed class RemoteHub
 
     /// <summary>Recherche proposée au téléphone (ex. "youtube") : servie par /api/search/{name}?q=...</summary>
     public void RegisterSearch(string name, Func<string, CancellationToken, Task<object>> search) => _searches[name] = search;
+
+    /// <summary>
+    /// Message envoyé en continu par le téléphone (ex. "mouse" pour les mouvements du trackpad) : traité tel quel,
+    /// sans renvoyer l'état aux téléphones à chaque message.
+    /// </summary>
+    public void RegisterMessage(string type, Action<JsonElement> handler) => _messages[type] = handler;
 
     public Func<string, CancellationToken, Task<object>>? GetSearch(string name) => _searches.GetValueOrDefault(name);
 
@@ -100,7 +107,14 @@ public sealed class RemoteHub
         try
         {
             using var doc = JsonDocument.Parse(text);
-            if (doc.RootElement.GetProperty("type").GetString() != "action") return;
+            var type = doc.RootElement.GetProperty("type").GetString();
+            if (type != "action")
+            {
+                if (type is not null && _messages.TryGetValue(type, out var handle))
+                    try { handle(doc.RootElement); }
+                    catch (Exception ex) { Console.WriteLine($"Erreur sur le message {type} : {ex.Message}"); }
+                return;
+            }
             action = doc.RootElement.GetProperty("action").GetString();
             if (doc.RootElement.TryGetProperty("value", out var v) && v.ValueKind == JsonValueKind.String) value = v.GetString();
         }

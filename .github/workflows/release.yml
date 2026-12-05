@@ -77,10 +77,21 @@ jobs:
           Copy-Item (Get-ChildItem out/android -Filter *-Signed.apk | Select-Object -First 1).FullName release/PcRemote.apk
           Get-ChildItem release
 
+      - name: Notes de version (depuis CHANGELOG.md)
+        shell: pwsh
+        run: |
+          # Section « ## <version> ... » jusqu'à la version suivante
+          $lines = Get-Content CHANGELOG.md -Encoding utf8
+          $start = [array]::FindIndex($lines, [Predicate[string]]{ param($l) $l -match "^## ${{ steps.version.outputs.version }}( |$)" })
+          if ($start -lt 0) { "Voir les commits pour le détail de cette version." | Set-Content release-notes.md -Encoding utf8; exit 0 }
+          $end = [array]::FindIndex($lines, $start + 1, [Predicate[string]]{ param($l) $l -match '^## ' })
+          if ($end -lt 0) { $end = $lines.Count }
+          $lines[($start + 1)..($end - 1)] | Set-Content release-notes.md -Encoding utf8
+
       - uses: softprops/action-gh-release@v2
         with:
           name: PC Remote ${{ steps.version.outputs.version }}
-          generate_release_notes: true
+          body_path: release-notes.md
           files: |
             release/PcRemote.exe
             release/PcRemote.apk

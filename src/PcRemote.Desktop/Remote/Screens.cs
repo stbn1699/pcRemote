@@ -18,6 +18,7 @@ public static class Screens
             Ui.Button("volume.down", "Baisser le volume", icon: "−", repeat: true),
             Ui.Button("volume.up", "Monter le volume", icon: "+", repeat: true)),
         Ui.Button("windows.open", "Changer de fenêtre", svg: "windows", style: "wide"),
+        Ui.Button("trackpad.open", "Trackpad", svg: "trackpad", style: "wide"),
         Ui.Apps("Applications",
             YouTubeRemote.App.Tile()));
 
@@ -28,4 +29,12 @@ public static class Screens
         theme: Theme(),
         Ui.DPad(up: "picker.up", down: "picker.down", left: "picker.left", right: "picker.right", ok: "picker.ok"),
         Ui.Button("picker.cancel", "Annuler", svg: "close", style: "wide"));
+
+    /// <summary>Trackpad : grande zone tactile pour piloter la souris, avec les boutons de la souris en dessous.</summary>
+    public static object Trackpad() => Ui.Screen(
+        id: "trackpad",
+        title: "Trackpad",
+        theme: Theme(),
+        Ui.Trackpad(),
+        Ui.Button("home", "Retour", svg: "back", style: "wide"));
 }

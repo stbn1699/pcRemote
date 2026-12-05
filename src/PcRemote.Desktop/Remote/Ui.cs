@@ -80,6 +80,12 @@ public static class Ui
     public static object DPad(string up, string down, string left, string right, string ok)
         => new { type = "dpad", actions = new { up, down, left, right, ok } };
 
+    /// <summary>
+    /// Pavé tactile qui pilote la souris du PC (gestes interprétés par le téléphone, envoyés en messages "mouse"),
+    /// avec en dessous les boutons de la souris : clic gauche, molette tactile (glisser pour défiler, centre = clic central) et clic droit.
+    /// </summary>
+    public static object Trackpad() => new { type = "trackpad" };
+
     /// <summary>Texte affiché ; avec <paramref name="bind"/>, "{value}" est remplacé par la valeur d'état correspondante.</summary>
     public static object Label(string text, string? bind = null, string size = "md")
         => Clean(new() { ["type"] = "label", ["text"] = text, ["bind"] = bind, ["size"] = size });
