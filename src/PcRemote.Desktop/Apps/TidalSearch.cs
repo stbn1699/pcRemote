@@ -23,20 +23,16 @@ public sealed class SearchUnavailableException(string message) : Exception(messa
 public static partial class TidalSearch
 {
     private const string Api = "https://openapi.tidal.com/v2";
-    private const string TokenUrl = "https://auth.tidal.com/v1/oauth2/token";
     private const int MaxTracks = 20, MaxAlbums = 10;
 
     private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(10) };
-    private static readonly SemaphoreSlim TokenGate = new(1, 1);
-    private static string? _token, _tokenFor;
-    private static DateTimeOffset _tokenExpires;
 
-    /// <summary>Clé de l'application TIDAL (lue dans les réglages à chaque recherche).</summary>
-    public static Func<(string? ClientId, string? ClientSecret)> Credentials { get; set; } = () => (null, null);
+    /// <summary>Clé de l'application TIDAL (developer.tidal.com).</summary>
+    public static readonly ClientCredentials Key = new("TIDAL", "https://auth.tidal.com/v1/oauth2/token");
 
     public static async Task<IReadOnlyList<MusicResult>> SearchAsync(string query, CancellationToken ct)
     {
-        var token = await TokenAsync(ct);
+        var token = await Key.TokenAsync(ct);
         var country = RegionInfo.CurrentRegion.TwoLetterISORegionName;
         if (country.Length != 2) country = "FR";
 
@@ -88,51 +84,6 @@ public static partial class TidalSearch
 
     // ---- Accès à l'API ------------------------------------------------------
 
-    private static async Task<string> TokenAsync(CancellationToken ct)
-    {
-        var (clientId, clientSecret) = Credentials();
-        if (string.IsNullOrWhiteSpace(clientId) || string.IsNullOrWhiteSpace(clientSecret))
-            throw new SearchUnavailableException("Pour chercher sur TIDAL, renseigne la clé TIDAL dans PC Remote sur le PC : Applications › TIDAL.");
-
-        await TokenGate.WaitAsync(ct);
-        try
-        {
-            if (_token is not null && _tokenFor == clientId && DateTimeOffset.UtcNow < _tokenExpires) return _token;
-
-            (_token, _tokenExpires) = await RequestTokenAsync(clientId, clientSecret, ct);
-            _tokenFor = clientId;
-            return _token;
-        }
-        finally { TokenGate.Release(); }
-    }
-
-    /// <summary>Oublie l'accès en cours (ex. la clé vient de changer).</summary>
-    public static void ForgetToken() => _token = null;
-
-    /// <summary>Vérifie une clé (ex. depuis les réglages) : lève <see cref="SearchUnavailableException"/> si TIDAL la refuse.</summary>
-    public static async Task TestAsync(string clientId, string clientSecret, CancellationToken ct) =>
-        await RequestTokenAsync(clientId, clientSecret, ct);
-
-    private static async Task<(string Token, DateTimeOffset Expires)> RequestTokenAsync(string clientId, string clientSecret, CancellationToken ct)
-    {
-        using var request = new HttpRequestMessage(HttpMethod.Post, TokenUrl)
-        {
-            Content = new FormUrlEncodedContent(new Dictionary<string, string> { ["grant_type"] = "client_credentials" }),
-        };
-        request.Headers.Authorization = new AuthenticationHeaderValue("Basic",
-            Convert.ToBase64String(Encoding.UTF8.GetBytes($"{clientId.Trim()}:{clientSecret.Trim()}")));
-        using var response = await Http.SendAsync(request, ct);
-        if (response.StatusCode is System.Net.HttpStatusCode.Unauthorized or System.Net.HttpStatusCode.BadRequest or System.Net.HttpStatusCode.Forbidden)
-            throw new SearchUnavailableException("La clé TIDAL est refusée. Vérifie le Client ID et le Client Secret dans PC Remote sur le PC : Applications › TIDAL.");
-        response.EnsureSuccessStatusCode();
-
-        using var doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync(ct));
-        var token = doc.RootElement.TryGetProperty("access_token", out var t) ? t.GetString() : null;
-        if (string.IsNullOrEmpty(token)) throw new SearchUnavailableException("TIDAL n’a pas donné d’accès à la recherche.");
-        var expiresIn = doc.RootElement.TryGetProperty("expires_in", out var e) && e.TryGetInt32(out var s) ? s : 3600;
-        return (token, DateTimeOffset.UtcNow.AddSeconds(Math.Max(60, expiresIn - 60)));
-    }
-
     /// <summary>Contenu de la réponse, ou null si l'adresse n'existe pas (404 / 400).</summary>
     private static async Task<string?> GetAsync(string url, string token, CancellationToken ct)
     {
@@ -141,7 +92,7 @@ public static partial class TidalSearch
         request.Headers.Accept.ParseAdd("application/vnd.api+json");
         using var response = await Http.SendAsync(request, ct);
         if (response.StatusCode is System.Net.HttpStatusCode.NotFound or System.Net.HttpStatusCode.BadRequest) return null;
-        if (response.StatusCode == System.Net.HttpStatusCode.Unauthorized) { _token = null; throw new SearchUnavailableException("TIDAL a refusé la recherche. Réessaie dans un instant."); }
+        if (response.StatusCode == System.Net.HttpStatusCode.Unauthorized) { Key.Forget(); throw new SearchUnavailableException("TIDAL a refusé la recherche. Réessaie dans un instant."); }
         if ((int)response.StatusCode == 429) throw new SearchUnavailableException("Trop de recherches d’un coup : réessaie dans quelques secondes.");
         response.EnsureSuccessStatusCode();
         return await response.Content.ReadAsStringAsync(ct);

@@ -200,11 +200,14 @@
                         BorderBrush="{StaticResource Line}" BorderThickness="1">
                     <Grid>
                         <StackPanel>
-                            <TextBlock Text="Afficher sur le téléphone" FontSize="13.5" />
-                            <TextBlock Margin="0,2,0,0" Text="Tuile dans la zone « Applications » de l'accueil" FontSize="12" Foreground="{StaticResource Muted}" />
+                            <TextBlock x:Name="AppPageVisibleTitle" Text="Afficher sur le téléphone" FontSize="13.5" />
+                            <TextBlock x:Name="AppPageVisibleDetail" Margin="0,2,0,0" Text="Tuile dans la zone « Applications » de l'accueil" FontSize="12"
+                                       TextWrapping="Wrap" MaxWidth="230" HorizontalAlignment="Left" Foreground="{StaticResource Muted}" />
                         </StackPanel>
                         <CheckBox x:Name="AppPageVisible" Style="{StaticResource Switch}" HorizontalAlignment="Right" VerticalAlignment="Center"
                                   Checked="AppPageVisible_Click" Unchecked="AppPageVisible_Click" />
+                        <Button x:Name="AppPageInstall" Style="{StaticResource AccentButton}" HorizontalAlignment="Right" VerticalAlignment="Center"
+                                Content="Installer" Visibility="Collapsed" Click="AppPageInstall_Click" />
                     </Grid>
                 </Border>
 
@@ -215,38 +218,36 @@
                                Text="Rien d'autre à régler : YouTube s'ouvre dans ton navigateur." />
                 </Border>
 
-                <!-- TIDAL -->
-                <Border x:Name="TidalSettings" Visibility="Collapsed" Margin="0,12,0,0" Padding="14,14" CornerRadius="14"
+                <!-- Clé d'API pour la recherche (TIDAL, Spotify...) -->
+                <Border x:Name="KeySettings" Visibility="Collapsed" Margin="0,12,0,0" Padding="14,14" CornerRadius="14"
                         BorderBrush="{StaticResource Line}" BorderThickness="1">
                     <StackPanel>
                         <TextBlock Text="Recherche de titres et d'albums" FontSize="13.5" />
                         <TextBlock Margin="0,6,0,0" TextWrapping="Wrap" FontSize="12" Foreground="{StaticResource Muted}">
-                            La recherche passe par l'API officielle de TIDAL. Crée une application gratuite sur
-                            <Hyperlink NavigateUri="https://developer.tidal.com/dashboard" RequestNavigate="Link_RequestNavigate"
-                                       Foreground="{StaticResource Accent}">developer.tidal.com</Hyperlink>
-                            (connexion avec ton compte TIDAL), puis colle ici son Client ID et son Client Secret.
+                            <Run x:Name="KeyHelpBefore" /><Hyperlink x:Name="KeyLink" RequestNavigate="Link_RequestNavigate"
+                                Foreground="{StaticResource Accent}"><Run x:Name="KeyLinkText" /></Hyperlink><Run x:Name="KeyHelpAfter" />
                         </TextBlock>
 
                         <TextBlock Margin="0,14,0,5" Text="Client ID" FontSize="12" />
                         <Border Style="{StaticResource FieldBorder}">
-                            <TextBox x:Name="TidalClientId" Style="{StaticResource Field}" TextChanged="TidalKey_Changed" />
+                            <TextBox x:Name="KeyClientId" Style="{StaticResource Field}" TextChanged="Key_Changed" />
                         </Border>
                         <TextBlock Margin="0,10,0,5" Text="Client Secret" FontSize="12" />
                         <Border Style="{StaticResource FieldBorder}">
-                            <PasswordBox x:Name="TidalClientSecret" Style="{StaticResource SecretField}" PasswordChanged="TidalKey_Changed" />
+                            <PasswordBox x:Name="KeyClientSecret" Style="{StaticResource SecretField}" PasswordChanged="Key_Changed" />
                         </Border>
 
                         <Grid Margin="0,14,0,0">
                             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                <TextBlock x:Name="TidalKeyIcon" Margin="0,0,7,0" FontFamily="{StaticResource Icons}" FontSize="12" VerticalAlignment="Center" />
-                                <TextBlock x:Name="TidalKeyStatus" FontSize="12" TextWrapping="Wrap" MaxWidth="210"
+                                <TextBlock x:Name="KeyIcon" Margin="0,0,7,0" FontFamily="{StaticResource Icons}" FontSize="12" VerticalAlignment="Center" />
+                                <TextBlock x:Name="KeyStatus" FontSize="12" TextWrapping="Wrap" MaxWidth="210"
                                            VerticalAlignment="Center" Foreground="{StaticResource Muted}" />
                             </StackPanel>
-                            <Button x:Name="TidalSaveButton" Style="{StaticResource AccentButton}" HorizontalAlignment="Right"
-                                    Content="Enregistrer" Click="TidalSave_Click" />
+                            <Button x:Name="KeySaveButton" Style="{StaticResource AccentButton}" HorizontalAlignment="Right"
+                                    Content="Enregistrer" Click="KeySave_Click" />
                         </Grid>
 
-                        <TextBlock Margin="0,14,0,0" TextWrapping="Wrap" FontSize="12" Foreground="{StaticResource Muted}"
+                        <TextBlock x:Name="KeyFootnote" Margin="0,14,0,0" TextWrapping="Wrap" FontSize="12" Foreground="{StaticResource Muted}"
                                    Text="Lecture, morceaux, position, volume et pochette marchent sans clé." />
                     </StackPanel>
                 </Border>

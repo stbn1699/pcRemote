@@ -182,7 +182,7 @@ public partial class MainWindow : Window
         if (connected) PairPanel.Margin = new Thickness(0, 0, 0, 24);
         else PairPanel.Margin = new Thickness(0);
         VisibleAppsIcons.Children.Clear();
-        foreach (var info in AppCatalog.All.Where(a => App.Settings.IsAppVisible(a.App.Id)))
+        foreach (var info in AppCatalog.All.Where(a => !App.Settings.IsAppHidden(a.App.Id) && a.Installed))
         {
             var icon = AppIcon(info, 30);
             icon.Margin = new Thickness(0, 0, 8, 0);
@@ -229,8 +229,18 @@ public partial class MainWindow : Window
             icon.VerticalAlignment = VerticalAlignment.Center;
             grid.Children.Add(icon);
 
+            var installed = info.Installed;
             var text = new StackPanel { Margin = new Thickness(12, 0, 10, 0), VerticalAlignment = VerticalAlignment.Center };
-            text.Children.Add(new TextBlock { Text = info.App.Name, FontSize = 14, FontWeight = FontWeights.SemiBold });
+            var name = new StackPanel { Orientation = Orientation.Horizontal };
+            name.Children.Add(new TextBlock { Text = info.App.Name, FontSize = 14, FontWeight = FontWeights.SemiBold });
+            if (!installed)
+                name.Children.Add(new Border
+                {
+                    Margin = new Thickness(8, 0, 0, 0), Padding = new Thickness(7, 1, 7, 2), CornerRadius = new CornerRadius(8),
+                    VerticalAlignment = VerticalAlignment.Center, BorderBrush = (Brush)FindResource("Line"), BorderThickness = new Thickness(1),
+                    Child = new TextBlock { Text = "Pas installé sur ce PC", FontSize = 11, Foreground = (Brush)FindResource("Muted") },
+                });
+            text.Children.Add(name);
             text.Children.Add(new TextBlock
             {
                 Text = info.Description, FontSize = 11.5, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 2, 0, 0),
@@ -239,16 +249,31 @@ public partial class MainWindow : Window
             Grid.SetColumn(text, 1);
             grid.Children.Add(text);
 
-            var toggle = new CheckBox
+            if (installed)
             {
-                Style = (Style)FindResource("Switch"), IsChecked = App.Settings.IsAppVisible(info.App.Id),
-                VerticalAlignment = VerticalAlignment.Center, ToolTip = "Afficher sur le téléphone",
-            };
-            RoutedEventHandler changed = (_, _) => { App.SetAppVisible(info.App.Id, toggle.IsChecked == true); UpdateHome(); };
-            toggle.Checked += changed;
-            toggle.Unchecked += changed;
-            Grid.SetColumn(toggle, 2);
-            grid.Children.Add(toggle);
+                var toggle = new CheckBox
+                {
+                    Style = (Style)FindResource("Switch"), IsChecked = !App.Settings.IsAppHidden(info.App.Id),
+                    VerticalAlignment = VerticalAlignment.Center, ToolTip = "Afficher sur le téléphone",
+                };
+                RoutedEventHandler changed = (_, _) => { App.SetAppVisible(info.App.Id, toggle.IsChecked == true); UpdateHome(); };
+                toggle.Checked += changed;
+                toggle.Unchecked += changed;
+                Grid.SetColumn(toggle, 2);
+                grid.Children.Add(toggle);
+            }
+            else
+            {
+                // Pas d'interrupteur : l'appli ne peut pas apparaître sur le téléphone tant qu'elle n'est pas installée.
+                var install = new Button
+                {
+                    Style = (Style)FindResource("AccentButton"), Content = "Installer", VerticalAlignment = VerticalAlignment.Center,
+                    ToolTip = info.InstallUrl,
+                };
+                install.Click += (_, e) => { OpenInstallPage(info); e.Handled = true; };
+                Grid.SetColumn(install, 2);
+                grid.Children.Add(install);
+            }
 
             var chevron = new TextBlock
             {
@@ -272,13 +297,38 @@ public partial class MainWindow : Window
         AppPageIcon.Content = AppIcon(info, 56);
         AppPageName.Text = info.App.Name;
         AppPageDescription.Text = info.Description;
-        _loadingApp = true;
-        AppPageVisible.IsChecked = App.Settings.IsAppVisible(info.App.Id);
-        _loadingApp = false;
+        ShowAppInstallState();
 
         YouTubeSettings.Visibility = info.App == YouTubeRemote.App ? Visibility.Visible : Visibility.Collapsed;
-        TidalSettings.Visibility = info.App == TidalRemote.App ? Visibility.Visible : Visibility.Collapsed;
-        if (info.App == TidalRemote.App) LoadTidalKey();
+        KeySettings.Visibility = info.Key is null ? Visibility.Collapsed : Visibility.Visible;
+        if (info.Key is not null) LoadKey(info);
+    }
+
+    /// <summary>Carte « Afficher sur le téléphone » : l'interrupteur si l'appli est installée, sinon le bouton « Installer ».</summary>
+    private void ShowAppInstallState()
+    {
+        if (_openApp is not { } info) return;
+        var installed = info.Installed;
+        _loadingApp = true;
+        AppPageVisible.IsChecked = installed && !App.Settings.IsAppHidden(info.App.Id);
+        _loadingApp = false;
+        AppPageVisible.Visibility = installed ? Visibility.Visible : Visibility.Collapsed;
+        AppPageInstall.Visibility = installed ? Visibility.Collapsed : Visibility.Visible;
+        AppPageVisibleTitle.Text = installed ? "Afficher sur le téléphone" : $"{info.App.Name} n'est pas installé sur ce PC";
+        AppPageVisibleDetail.Text = installed
+            ? "Tuile dans la zone « Applications » de l'accueil"
+            : "Installe-le pour pouvoir l'afficher sur le téléphone.";
+    }
+
+    private void AppPageInstall_Click(object sender, RoutedEventArgs e)
+    {
+        if (_openApp is not null) OpenInstallPage(_openApp);
+    }
+
+    private static void OpenInstallPage(AppInfo info)
+    {
+        if (info.InstallUrl is null) return;
+        System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(info.InstallUrl) { UseShellExecute = true });
     }
 
     private void BackToApps_Click(object sender, RoutedEventArgs e)
@@ -309,67 +359,81 @@ public partial class MainWindow : Window
         };
     }
 
-    // ---- TIDAL : clé pour la recherche ----
+    // ---- Clé d'API pour la recherche (TIDAL, Spotify...) ----
 
-    private bool _loadingTidalKey;
+    private bool _loadingKey;
 
-    private void LoadTidalKey()
+    private void LoadKey(AppInfo info)
     {
-        _loadingTidalKey = true;
-        TidalClientId.Text = App.Settings.TidalClientId ?? "";
-        TidalClientSecret.Password = App.Settings.TidalClientSecret ?? "";
-        _loadingTidalKey = false;
-        TidalSaveButton.IsEnabled = false;
-        if (string.IsNullOrEmpty(App.Settings.TidalClientId) || string.IsNullOrEmpty(App.Settings.TidalClientSecret))
-            SetTidalStatus(null, "Aucune clé : la recherche est désactivée");
+        var key = info.Key!;
+        KeyHelpBefore.Text = key.Help;
+        KeyLink.NavigateUri = new Uri(key.DeveloperUrl);
+        KeyLinkText.Text = new Uri(key.DeveloperUrl).Host;
+        KeyHelpAfter.Text = key.HelpAfter;
+
+        var saved = App.Settings.GetKey(info.App.Id);
+        _loadingKey = true;
+        KeyClientId.Text = saved?.ClientId ?? "";
+        KeyClientSecret.Password = saved?.ClientSecret ?? "";
+        _loadingKey = false;
+        KeySaveButton.IsEnabled = false;
+        if (string.IsNullOrEmpty(saved?.ClientId) || string.IsNullOrEmpty(saved?.ClientSecret))
+            SetKeyStatus(null, "Aucune clé : la recherche est désactivée");
         else
-            SetTidalStatus(null, "Clé enregistrée");
+            SetKeyStatus(null, "Clé enregistrée");
     }
 
-    private void TidalKey_Changed(object sender, RoutedEventArgs e)
+    private void Key_Changed(object sender, RoutedEventArgs e)
     {
-        if (_loadingTidalKey) return;
-        TidalSaveButton.IsEnabled = true;
-        SetTidalStatus(null, "Modifications non enregistrées");
+        if (_loadingKey) return;
+        KeySaveButton.IsEnabled = true;
+        SetKeyStatus(null, "Modifications non enregistrées");
     }
 
-    private async void TidalSave_Click(object sender, RoutedEventArgs e)
+    private async void KeySave_Click(object sender, RoutedEventArgs e)
     {
-        var id = TidalClientId.Text.Trim();
-        var secret = TidalClientSecret.Password.Trim();
-        App.Settings.TidalClientId = id.Length > 0 ? id : null;
-        App.Settings.TidalClientSecret = secret.Length > 0 ? secret : null;
+        if (_openApp is not { Key: { } key } info) return;
+        var id = KeyClientId.Text.Trim();
+        var secret = KeyClientSecret.Password.Trim();
+        App.Settings.SetKey(info.App.Id, id, secret);
         App.Settings.Save();
-        TidalSearch.ForgetToken();
-        TidalSaveButton.IsEnabled = false;
+        key.Credentials.Forget();
+        KeySaveButton.IsEnabled = false;
 
         if (id.Length == 0 || secret.Length == 0)
         {
-            SetTidalStatus(null, id.Length == 0 && secret.Length == 0 ? "Clé retirée : la recherche est désactivée" : "Il manque le Client ID ou le Client Secret");
+            SetKeyStatus(null, id.Length == 0 && secret.Length == 0 ? "Clé retirée : la recherche est désactivée" : "Il manque le Client ID ou le Client Secret");
             return;
         }
 
-        // On vérifie la clé tout de suite auprès de TIDAL.
-        SetTidalStatus(null, "Vérification de la clé…");
+        // On vérifie la clé tout de suite auprès du service.
+        SetKeyStatus(null, "Vérification de la clé…");
+        var service = info.App.Name;
         try
         {
             using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(10));
-            await TidalSearch.TestAsync(id, secret, cts.Token);
-            SetTidalStatus(true, "Clé valide : la recherche est prête");
+            await key.Credentials.TestAsync(id, secret, cts.Token);
+            if (_openApp == info) SetKeyStatus(true, "Clé valide : la recherche est prête");
         }
-        catch (SearchUnavailableException) { SetTidalStatus(false, "Clé refusée par TIDAL : vérifie le Client ID et le Client Secret"); }
-        catch (Exception) { SetTidalStatus(false, "Impossible de joindre TIDAL pour vérifier la clé (connexion Internet ?)"); }
+        catch (SearchUnavailableException)
+        {
+            if (_openApp == info) SetKeyStatus(false, $"Clé refusée par {service} : vérifie le Client ID et le Client Secret");
+        }
+        catch (Exception)
+        {
+            if (_openApp == info) SetKeyStatus(false, $"Impossible de joindre {service} pour vérifier la clé (connexion Internet ?)");
+        }
     }
 
     /// <param name="ok">true : coche verte ; false : erreur ; null : simple information.</param>
-    private void SetTidalStatus(bool? ok, string text)
+    private void SetKeyStatus(bool? ok, string text)
     {
-        TidalKeyStatus.Text = text;
-        TidalKeyIcon.Text = ok switch { true => "\uE73E", false => "\uE783", null => "" };
-        TidalKeyIcon.Visibility = ok is null ? Visibility.Collapsed : Visibility.Visible;
+        KeyStatus.Text = text;
+        KeyIcon.Text = ok switch { true => "\uE73E", false => "\uE783", null => "" };
+        KeyIcon.Visibility = ok is null ? Visibility.Collapsed : Visibility.Visible;
         var brush = ok switch { true => (Brush)FindResource("Online"), false => new SolidColorBrush(Color.FromRgb(0xE5, 0x48, 0x4D)), null => (Brush)FindResource("Muted") };
-        TidalKeyIcon.Foreground = brush;
-        TidalKeyStatus.Foreground = brush;
+        KeyIcon.Foreground = brush;
+        KeyStatus.Foreground = brush;
     }
 
     private void Link_RequestNavigate(object sender, System.Windows.Navigation.RequestNavigateEventArgs e)
@@ -419,6 +483,10 @@ public partial class MainWindow : Window
         base.OnActivated(e);
         // Les adresses du PC peuvent changer (câble débranché, VPN...) : on les relit à chaque affichage.
         if (!_addresses.Select(a => a.Ip).SequenceEqual(LocalAddresses.Get().Select(a => a.Ip))) LoadAddresses();
+        // Une appli a pu être installée entre-temps (bouton « Installer ») : on relit son état.
+        if (AppsPage.Visibility == Visibility.Visible) BuildAppsList();
+        if (AppPage.Visibility == Visibility.Visible) ShowAppInstallState();
+        if (HomePage.Visibility == Visibility.Visible) UpdateHome();
     }
 
     /// <summary>Fermer la fenêtre ne coupe pas la télécommande : l'app reste près de l'horloge.</summary>

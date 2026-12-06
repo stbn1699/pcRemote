@@ -21,13 +21,29 @@ public sealed class AppSettings
     /// <summary>Adresse choisie pour le QR code (vide = automatique).</summary>
     public string? PreferredAddress { get; set; }
 
-    /// <summary>Applications masquées sur le téléphone (ex. "youtube"). Une nouvelle application est donc visible par défaut.</summary>
+    /// <summary>
+    /// Applications masquées sur le téléphone (ex. "youtube"). Une application installée est donc visible par défaut ;
+    /// une application absente du PC n'est jamais affichée.
+    /// </summary>
     public List<string> HiddenApps { get; set; } = [];
 
-    public bool IsAppVisible(string id) => !HiddenApps.Contains(id);
+    public bool IsAppHidden(string id) => HiddenApps.Contains(id);
 
-    /// <summary>Clé d'application TIDAL (developer.tidal.com), pour la recherche de titres et d'albums.</summary>
+    /// <summary>Clés d'API des applications (ex. "tidal", "spotify"), pour la recherche.</summary>
+    public Dictionary<string, ApiKey> ApiKeys { get; set; } = [];
+
+    public ApiKey? GetKey(string appId) => ApiKeys.GetValueOrDefault(appId);
+
+    public void SetKey(string appId, string? clientId, string? clientSecret)
+    {
+        if (string.IsNullOrWhiteSpace(clientId) && string.IsNullOrWhiteSpace(clientSecret)) ApiKeys.Remove(appId);
+        else ApiKeys[appId] = new ApiKey { ClientId = clientId?.Trim(), ClientSecret = clientSecret?.Trim() };
+    }
+
+    // Ancien emplacement de la clé TIDAL (versions précédentes) : repris dans ApiKeys au chargement.
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public string? TidalClientId { get; set; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public string? TidalClientSecret { get; set; }
 
     private static readonly string FilePath =
@@ -40,6 +56,13 @@ public sealed class AppSettings
         AppSettings settings;
         try { settings = File.Exists(FilePath) ? JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(FilePath)) ?? new() : new(); }
         catch { settings = new(); }
+
+        if (settings.TidalClientId is not null || settings.TidalClientSecret is not null)
+        {
+            if (!settings.ApiKeys.ContainsKey("tidal")) settings.SetKey("tidal", settings.TidalClientId, settings.TidalClientSecret);
+            settings.TidalClientId = settings.TidalClientSecret = null;
+            settings.Save();
+        }
 
         if (string.IsNullOrWhiteSpace(settings.PairingToken))
         {
@@ -69,4 +92,11 @@ public sealed class AppSettings
 
     private static string NewToken() =>
         Convert.ToHexString(RandomNumberGenerator.GetBytes(16)).ToLowerInvariant();
+}
+
+/// <summary>Clé d'application d'une API (Client ID + Client Secret).</summary>
+public sealed class ApiKey
+{
+    public string? ClientId { get; set; }
+    public string? ClientSecret { get; set; }
 }

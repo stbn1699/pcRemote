@@ -50,7 +50,8 @@ public partial class App : Application
 
         Updater.CleanUp();
         Settings = AppSettings.Load();
-        Screens.IsVisible = app => Settings.IsAppVisible(app.Id);
+        // Sur le téléphone : les applications installées sur le PC, sauf celles qu'on a masquées.
+        Screens.IsVisible = app => !Settings.IsAppHidden(app.Id) && Apps.AppCatalog.Find(app.Id)?.Installed != false;
         _ = Hub.ShowScreenAsync(Screens.Home()); // accueil du téléphone avec les applications choisies
 
         // Seule la version officielle se lance avec Windows : la version de dev ne touche jamais à ce réglage.
@@ -81,9 +82,14 @@ public partial class App : Application
         // Télécommandes des applications (zone « Applications » de l'accueil).
         var youtube = new Apps.YouTubeRemote(Hub);
         youtube.ActionDone += action => Dispatcher.BeginInvoke(() => (_osd ??= new VolumeOsd()).ShowAction(action));
-        Apps.TidalSearch.Credentials = () => (Settings.TidalClientId, Settings.TidalClientSecret);
-        var tidal = new Apps.TidalRemote(Hub);
-        tidal.ActionDone += action => Dispatcher.BeginInvoke(() => (_osd ??= new VolumeOsd()).ShowAction(action));
+        foreach (var info in Apps.AppCatalog.All)
+            if (info.Key is { } key)
+            {
+                var id = info.App.Id;
+                key.Credentials.Read = () => Settings.GetKey(id) is { } k ? (k.ClientId, k.ClientSecret) : (null, null);
+            }
+        foreach (var music in new Apps.MusicRemote[] { new Apps.TidalRemote(Hub), new Apps.SpotifyRemote(Hub) })
+            music.ActionDone += action => Dispatcher.BeginInvoke(() => (_osd ??= new VolumeOsd()).ShowAction(action));
 
         // Jauge à l'écran quand le volume change depuis le téléphone.
         Hub.VolumeChangedByRemote += volume => Dispatcher.BeginInvoke(() => (_osd ??= new VolumeOsd()).ShowVolume(volume));
