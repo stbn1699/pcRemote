@@ -30,6 +30,14 @@ public sealed class TidalRemote
     {
         _hub = hub;
         hub.Register(App.OpenAction, Open);
+        hub.Register($"{App.Id}.launch", LaunchIfClosed);
+        // Un téléphone se (re)connecte sur la télécommande TIDAL alors que TIDAL est fermé : on l'ouvre.
+        var clients = 0;
+        hub.ClientsChanged += count =>
+        {
+            if (count > clients && hub.CurrentScreenId == App.Id) LaunchIfClosed();
+            clients = count;
+        };
 
         Media("playpause", new("playpause", "Lecture / pause"), _media.PlayPauseAsync);
         Media("next", new("next", "Morceau suivant"), _media.NextAsync);
@@ -59,10 +67,43 @@ public sealed class TidalRemote
     private void Open()
     {
         _ = _hub.ShowScreenAsync(Screen());
-        // TIDAL fermé : on le lance, sans le laisser passer devant.
-        if (!Process.GetProcesses().Any(p => { using (p) return IsTidalProcess(p.ProcessName); }))
-            _ = LaunchInBackgroundAsync("tidal://", wasRunning: false, ensurePlaying: false);
+        LaunchIfClosed();
     }
+
+    // ---- Ouverture de TIDAL ----------------------------------------------------
+
+    private static readonly TimeSpan LaunchTimeout = TimeSpan.FromSeconds(45);
+    private DateTime? _launchStarted; // TIDAL en cours d'ouverture (le téléphone affiche un écran de chargement)
+
+    private static bool IsRunning() => TidalProcesses(p => true);
+    private static bool HasWindow() => TidalProcesses(p => p.MainWindowHandle != IntPtr.Zero);
+
+    private static bool TidalProcesses(Func<Process, bool> test)
+    {
+        var processes = Process.GetProcessesByName("TIDAL");
+        try { return processes.Any(test); }
+        finally { foreach (var p in processes) p.Dispose(); }
+    }
+
+    /// <summary>TIDAL fermé sur le PC alors que le téléphone affiche sa télécommande : on l'ouvre, sans le laisser passer devant.</summary>
+    private void LaunchIfClosed()
+    {
+        if (IsLaunching || IsRunning()) return;
+        _ = LaunchInBackgroundAsync("tidal://", wasRunning: false, ensurePlaying: false);
+    }
+
+    private bool IsLaunching => _launchStarted is { } start && DateTime.UtcNow - start < LaunchTimeout;
+
+    /// <summary>
+    /// TIDAL est prêt quand il annonce un vrai morceau aux commandes multimédia de Windows, ou quelques secondes
+    /// après l'apparition de sa fenêtre (il ne s'y annonce parfois qu'à la première lecture).
+    /// </summary>
+    private static bool IsReady(NowPlaying? now, DateTime start) =>
+        IsTrack(now) || (HasWindow() && DateTime.UtcNow - start > TimeSpan.FromSeconds(15));
+
+    /// <summary>Pendant son chargement, TIDAL annonce l'adresse de sa page (« desktop.tidal.com// ») au lieu d'un morceau.</summary>
+    private static bool IsTrack([System.Diagnostics.CodeAnalysis.NotNullWhen(true)] NowPlaying? now) =>
+        now is not null && now.Title.Length > 0 && !now.Title.Contains("tidal.com", StringComparison.OrdinalIgnoreCase);
 
     private void Media(string name, ActionFeedback feedback, Func<Task> run) => _hub.Register($"{App.Id}.{name}", () =>
     {
@@ -93,6 +134,7 @@ public sealed class TidalRemote
     {
         var previous = WindowList.Foreground;
         if (previous != IntPtr.Zero && WindowList.ProcessName(previous) is { } name && IsTidalProcess(name)) previous = IntPtr.Zero; // déjà sur TIDAL : rien à rendre
+        if (!wasRunning) _launchStarted = DateTime.UtcNow;
         var tidalWasHidden = !TidalWindows().Any(h => IsWindowVisible(h) && !IsIconic(h)); // réduit, dans la zone de notification ou fermé
 
         try { Process.Start(new ProcessStartInfo(url) { UseShellExecute = true }); }
@@ -139,8 +181,20 @@ public sealed class TidalRemote
     private async Task<StateValue?> ReadStateAsync()
     {
         if (_hub.CurrentScreenId != App.Id) return null; // personne ne regarde : on n'interroge pas Windows
+
         var now = await _media.ReadAsync();
-        if (now is null) return new StateValue(new { running = false }, "off");
+        if (IsLaunching)
+        {
+            if (!IsReady(now, _launchStarted!.Value)) return new StateValue(new { running = false, launching = true }, "launching");
+            _launchStarted = null;
+        }
+        else _launchStarted = null;
+
+        if (!IsTrack(now))
+        {
+            var closed = !IsRunning();
+            return new StateValue(new { running = false, closed }, closed ? "closed" : "off");
+        }
 
         var volume = AppVolume.Get(IsTidalProcess);
         var cover = _media.Cover is null ? null : $"/api/image/{CoverImage}?v={_media.CoverVersion}";
@@ -174,7 +228,7 @@ public sealed class TidalRemote
         theme: App.Theme(),
         icon: App.Icon,
         Ui.Search(App.Id, $"{App.Id}.play", "Rechercher sur TIDAL"),
-        Ui.NowPlaying(App.Id, seek: $"{App.Id}.seek"),
+        Ui.NowPlaying(App.Id, seek: $"{App.Id}.seek", launch: $"{App.Id}.launch", appName: App.Name),
         Ui.Group("Lecture", icon: "play",
             Ui.Button($"{App.Id}.back", "Reculer de 10 s", icon: "−10", repeat: true),
             Ui.Button($"{App.Id}.playpause", "Lecture / pause", svg: "playpause"),

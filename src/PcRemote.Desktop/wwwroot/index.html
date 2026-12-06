@@ -179,6 +179,24 @@
   .np-times { display:flex; justify-content:space-between; width:100%; font-size:13px; opacity:.6; margin-top:6px;
     font-family: system-ui, sans-serif; font-variant-numeric: tabular-nums; }
   .np-bar.disabled { opacity:.35; pointer-events:none; }
+  /* Écran de chargement pendant l'ouverture d'une application sur le PC */
+  .launch-overlay { position:fixed; inset:0; z-index:20; display:flex; flex-direction:column; align-items:center; justify-content:center;
+    gap:26px; padding:32px; text-align:center; background: color-mix(in srgb, var(--bg) 88%, transparent);
+    backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); opacity:0; transition: opacity .25s; }
+  .launch-overlay.show { opacity:1; }
+  .launch-ring { position:relative; width:132px; height:132px; display:flex; align-items:center; justify-content:center; }
+  .launch-ring::before { content:""; position:absolute; inset:0; border-radius:50%; border:3px solid rgba(255,255,255,.08);
+    border-top-color:var(--accent); border-right-color: color-mix(in srgb, var(--accent) 40%, transparent);
+    animation: spin 1.1s linear infinite; filter: drop-shadow(0 0 8px var(--glow)); }
+  .launch-ring img { width:76px; height:76px; border-radius:22%; box-shadow: 0 0 30px var(--glow), 0 8px 22px rgba(0,0,0,.5);
+    animation: launch-pulse 1.6s ease-in-out infinite; }
+  @keyframes launch-pulse { 50% { transform:scale(.92); } }
+  .launch-title { font-size:22px; letter-spacing:.02em; }
+  .launch-sub { font-size:14px; opacity:.6; margin-top:6px; font-family: system-ui, sans-serif; }
+  .np-launch { margin-top:4px; border:1.5px solid transparent; border-radius:14px; padding:10px 22px; color:var(--text); font:inherit; font-size:16px;
+    background: linear-gradient(var(--bg), var(--bg)) padding-box, var(--accent-gradient) border-box; box-shadow: 0 0 18px var(--glow); }
+  .np-launch[hidden] { display:none; }
+
   /* Télécommande de musique : plus compacte pour tenir sur l'écran sans défiler */
   main:has(.nowplaying) { gap:12px; }
   main:has(.nowplaying) .group { padding:10px 12px 12px; }
@@ -310,6 +328,7 @@
 
     bindings.length = 0;
     closeSearch();
+    showLaunching(false);
     releaseMouse();
     root.replaceChildren(...(screen.items || []).map(build).filter(Boolean));
     refreshBindings();
@@ -473,6 +492,7 @@
       el.innerHTML = `
         <div class="np-cover"><div class="none">${icons.music}</div><img alt="" hidden></div>
         <div class="np-text"><div class="np-title"></div><div class="np-sub"></div></div>
+        <button class="np-launch" hidden></button>
         <div class="np-bar"><div class="np-track"><div class="np-fill"></div><div class="np-knob"></div></div>
           <div class="np-times"><span class="np-pos"></span><span class="np-dur"></span></div></div>`;
       const q = (c) => el.querySelector(c);
@@ -480,6 +500,9 @@
       img.addEventListener('load', () => { img.hidden = false; none.hidden = true; });
       img.addEventListener('error', () => { img.hidden = true; none.hidden = false; });
       let now = null, receivedAt = 0, seekTo = null, coverUrl = null;
+      const launchButton = q('.np-launch');
+      launchButton.textContent = `Ouvrir ${item.app || 'l’application'}`;
+      launchButton.addEventListener('click', () => { if (navigator.vibrate) navigator.vibrate(10); send(item.launch); });
 
       const fmt = (ms) => {
         const s = Math.max(0, Math.floor(ms / 1000));
@@ -506,9 +529,12 @@
         receivedAt = performance.now();
         const running = !!(now && now.running);
         // v absent : état pas encore reçu ; running faux : TIDAL fermé ou sans morceau chargé.
-        q('.np-title').textContent = running ? (now.title || 'Sans titre') : v ? 'Rien en lecture' : '';
+        const closed = !!(v && v.closed);
+        q('.np-title').textContent = running ? (now.title || 'Sans titre') : closed ? `${item.app || 'L’application'} est fermé sur le PC` : v ? 'Rien en lecture' : '';
         q('.np-sub').textContent = running ? [now.artist, now.album].filter(Boolean).join(' · ')
-          : v ? 'Lance un titre ou un album avec la recherche' : '';
+          : closed ? '' : v ? 'Lance un titre ou un album avec la recherche' : '';
+        launchButton.hidden = !(closed && item.launch);
+        showLaunching(!!(v && v.launching), item.app);
         el.classList.toggle('paused', !running || !now.playing);
         bar.classList.toggle('disabled', !running || !(now.duration > 0) || !item.seek);
         const url = running && now.cover ? `${now.cover}&t=${encodeURIComponent(token)}` : null;
@@ -580,6 +606,38 @@
       return el;
     },
   };
+
+  // ---------- Ouverture d'une application sur le PC ----------
+  // Écran de chargement par-dessus la télécommande tant que le PC n'a pas fini d'ouvrir l'application.
+  let launchOverlay = null;
+  function showLaunching(on, app) {
+    if (!on) {
+      const el = launchOverlay;
+      if (!el) return;
+      launchOverlay = null;
+      el.classList.remove('show');
+      setTimeout(() => el.remove(), 300);
+      return;
+    }
+    if (launchOverlay) return;
+    const el = launchOverlay = document.createElement('div');
+    el.className = 'launch-overlay';
+    const ring = document.createElement('div');
+    ring.className = 'launch-ring';
+    const icon = document.getElementById('title-icon');
+    if (!icon.hidden && icon.src) { const img = document.createElement('img'); img.src = icon.src; img.alt = ''; ring.append(img); }
+    const text = document.createElement('div');
+    const title = document.createElement('div');
+    title.className = 'launch-title';
+    title.textContent = `Ouverture de ${app || 'l’application'} sur le PC…`;
+    const sub = document.createElement('div');
+    sub.className = 'launch-sub';
+    sub.textContent = `${app || 'L’application'} restera en arrière-plan`;
+    text.append(title, sub);
+    el.append(ring, text);
+    document.body.append(el);
+    requestAnimationFrame(() => el.classList.add('show'));
+  }
 
   // ---------- Recherche (panneau plein écran) ----------
   // La recherche est faite par le PC (/api/search/...) ; toucher un résultat envoie son identifiant au PC.

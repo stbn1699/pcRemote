@@ -89,10 +89,13 @@ public static class Ui
     /// <summary>
     /// Morceau en cours : pochette, titre, artiste et barre de progression (toucher la barre envoie <paramref name="seek"/>
     /// avec la position choisie, en secondes). Suit la valeur d'état <paramref name="bind"/>
-    /// ({ running, title, artist, album, position, duration (ms), playing, volume, cover }).
+    /// ({ running, title, artist, album, position, duration (ms), playing, volume, cover } ;
+    /// sinon { running: false, launching } pendant l'ouverture de l'application, ou { running: false, closed } si elle est fermée).
     /// </summary>
-    public static object NowPlaying(string bind, string? seek = null)
-        => Clean(new() { ["type"] = "nowplaying", ["bind"] = bind, ["seek"] = seek });
+    /// <param name="launch">Action qui ouvre l'application sur le PC (bouton affiché quand elle est fermée).</param>
+    /// <param name="appName">Nom affiché pendant l'ouverture (« Ouverture de TIDAL sur le PC »), quand l'état contient launching.</param>
+    public static object NowPlaying(string bind, string? seek = null, string? launch = null, string? appName = null)
+        => Clean(new() { ["type"] = "nowplaying", ["bind"] = bind, ["seek"] = seek, ["launch"] = launch, ["app"] = appName });
 
     /// <summary>Texte affiché ; avec <paramref name="bind"/>, "{value}" est remplacé par la valeur d'état correspondante.</summary>
     public static object Label(string text, string? bind = null, string size = "md")
