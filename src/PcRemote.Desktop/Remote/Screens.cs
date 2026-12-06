@@ -9,18 +9,31 @@ public static class Screens
 
     private static object Theme() => Ui.Theme(font: Font);
 
+    /// <summary>Toutes les applications pilotables, dans l'ordre de la zone « Applications ».</summary>
+    public static readonly IReadOnlyList<RemoteApp> AllApps = AppCatalog.All.Select(a => a.App).ToList();
+
+    /// <summary>Application affichée sur le téléphone (réglage du PC) ; toutes par défaut.</summary>
+    public static Func<RemoteApp, bool> IsVisible { get; set; } = _ => true;
+
+    private static object[] Home_Apps()
+    {
+        var tiles = AllApps.Where(IsVisible).Select(a => a.Tile()).ToArray();
+        return tiles.Length == 0 ? [] : [Ui.Apps("Applications", tiles)];
+    }
+
     /// <summary>Écran principal.</summary>
     public static object Home() => Ui.Screen(
         id: "home",
         title: "PC Remote",
         theme: Theme(),
-        Ui.Group("Volume", icon: "volume",
-            Ui.Button("volume.down", "Baisser le volume", icon: "−", repeat: true),
-            Ui.Button("volume.up", "Monter le volume", icon: "+", repeat: true)),
-        Ui.Button("windows.open", "Changer de fenêtre", svg: "windows", style: "wide"),
-        Ui.Button("trackpad.open", "Trackpad", svg: "trackpad", style: "wide"),
-        Ui.Apps("Applications",
-            YouTubeRemote.App.Tile()));
+        [
+            Ui.Group("Volume", icon: "volume",
+                Ui.Button("volume.down", "Baisser le volume", icon: "−", repeat: true),
+                Ui.Button("volume.up", "Monter le volume", icon: "+", repeat: true)),
+            Ui.Button("windows.open", "Changer de fenêtre", svg: "windows", style: "wide"),
+            Ui.Button("trackpad.open", "Trackpad", svg: "trackpad", style: "wide"),
+            .. Home_Apps(),
+        ]);
 
     /// <summary>Choix d'une fenêtre : la grille est affichée sur le PC, le téléphone sert de croix directionnelle.</summary>
     public static object WindowPicker() => Ui.Screen(

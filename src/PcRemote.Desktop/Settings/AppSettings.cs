@@ -21,6 +21,15 @@ public sealed class AppSettings
     /// <summary>Adresse choisie pour le QR code (vide = automatique).</summary>
     public string? PreferredAddress { get; set; }
 
+    /// <summary>Applications masquées sur le téléphone (ex. "youtube"). Une nouvelle application est donc visible par défaut.</summary>
+    public List<string> HiddenApps { get; set; } = [];
+
+    public bool IsAppVisible(string id) => !HiddenApps.Contains(id);
+
+    /// <summary>Clé d'application TIDAL (developer.tidal.com), pour la recherche de titres et d'albums.</summary>
+    public string? TidalClientId { get; set; }
+    public string? TidalClientSecret { get; set; }
+
     private static readonly string FilePath =
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), Edition.DataFolder, "settings.json");
 

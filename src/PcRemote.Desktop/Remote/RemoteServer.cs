@@ -41,10 +41,21 @@ public sealed class RemoteServer(AppSettings settings, RemoteHub hub) : IAsyncDi
             var query = ctx.Request.Query["q"].ToString().Trim();
             if (query.Length is 0 or > 200) return Results.BadRequest();
             try { return Results.Json(await search(query, ctx.RequestAborted)); }
+            catch (Apps.SearchUnavailableException ex) { return Results.Problem(ex.Message, statusCode: 503); } // message affiché sur le téléphone
             catch (Exception ex) when (ex is System.Net.Http.HttpRequestException or TaskCanceledException or System.Text.Json.JsonException)
             {
                 return Results.Problem("Recherche impossible pour le moment.", statusCode: 502);
             }
+        });
+
+        // Image fournie par le PC (ex. pochette du morceau en cours). Réservée aux téléphones associés.
+        app.MapGet("/api/image/{name}", (string name, HttpContext ctx) =>
+        {
+            if (!settings.IsValidToken(ctx.Request.Query["t"])) return Results.StatusCode(401);
+            if (hub.GetImage(name) is not { } bytes) return Results.NotFound();
+            ctx.Response.Headers.CacheControl = "private, max-age=86400"; // l'adresse change avec l'image (?v=...)
+            var png = bytes.Length > 4 && bytes[0] == 0x89 && bytes[1] == 0x50;
+            return Results.Bytes(bytes, png ? "image/png" : "image/jpeg");
         });
 
         app.Map("/ws", async (HttpContext ctx) =>

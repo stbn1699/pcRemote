@@ -86,6 +86,14 @@ public static class Ui
     /// </summary>
     public static object Trackpad() => new { type = "trackpad" };
 
+    /// <summary>
+    /// Morceau en cours : pochette, titre, artiste et barre de progression (toucher la barre envoie <paramref name="seek"/>
+    /// avec la position choisie, en secondes). Suit la valeur d'état <paramref name="bind"/>
+    /// ({ running, title, artist, album, position, duration (ms), playing, volume, cover }).
+    /// </summary>
+    public static object NowPlaying(string bind, string? seek = null)
+        => Clean(new() { ["type"] = "nowplaying", ["bind"] = bind, ["seek"] = seek });
+
     /// <summary>Texte affiché ; avec <paramref name="bind"/>, "{value}" est remplacé par la valeur d'état correspondante.</summary>
     public static object Label(string text, string? bind = null, string size = "md")
         => Clean(new() { ["type"] = "label", ["text"] = text, ["bind"] = bind, ["size"] = size });

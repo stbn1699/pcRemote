@@ -20,6 +20,10 @@ public sealed class RemoteHub
     private readonly ConcurrentDictionary<string, Action<string?>> _actions = new();
     private readonly ConcurrentDictionary<string, Func<string, CancellationToken, Task<object>>> _searches = new();
     private readonly ConcurrentDictionary<string, Action<JsonElement>> _messages = new();
+    private readonly ConcurrentDictionary<string, Func<Task<StateValue?>>> _states = new();
+    private readonly ConcurrentDictionary<string, Func<byte[]?>> _images = new();
+    private readonly Dictionary<string, string?> _lastSignatures = new();
+    private readonly SemaphoreSlim _broadcastGate = new(1, 1);
     private int _lastVolume = -1;
     private object _screen = Screens.Home();
 
@@ -54,6 +58,20 @@ public sealed class RemoteHub
 
     public Func<string, CancellationToken, Task<object>>? GetSearch(string name) => _searches.GetValueOrDefault(name);
 
+    /// <summary>
+    /// Valeur d'état suivie par le téléphone (ex. "tidal" : le morceau en cours), relue toutes les 500 ms.
+    /// Elle n'est renvoyée aux téléphones que quand sa signature change. null = rien à afficher.
+    /// </summary>
+    public void RegisterState(string name, Func<Task<StateValue?>> read) => _states[name] = read;
+
+    /// <summary>Image fournie par le PC (ex. "tidal-cover" : la pochette en cours), servie par /api/image/{name}.</summary>
+    public void RegisterImage(string name, Func<byte[]?> read) => _images[name] = read;
+
+    public byte[]? GetImage(string name) => _images.TryGetValue(name, out var read) ? read() : null;
+
+    /// <summary>Identifiant de l'écran affiché sur les téléphones (ex. "tidal").</summary>
+    public string? CurrentScreenId => (_screen as IDictionary<string, object?>)?.TryGetValue("id", out var id) == true ? id as string : null;
+
     /// <summary>Change l'écran affiché sur tous les téléphones (et celui des prochains qui se connectent).</summary>
     public async Task ShowScreenAsync(object screen)
     {
@@ -63,7 +81,12 @@ public sealed class RemoteHub
             try { await c.SendAsync(message, CancellationToken.None); } catch { /* client en cours de déconnexion */ }
     }
 
-    private Dictionary<string, object?> CurrentState() => new() { ["volume"] = SafeVolume() };
+    private async Task<Dictionary<string, object?>> CurrentStateAsync()
+    {
+        var values = new Dictionary<string, object?> { ["volume"] = SafeVolume() };
+        foreach (var (name, read) in _states) values[name] = (await SafeReadAsync(name, read))?.Value;
+        return values;
+    }
 
     public async Task HandleAsync(WebSocket socket, CancellationToken ct)
     {
@@ -73,7 +96,7 @@ public sealed class RemoteHub
         try
         {
             await client.SendAsync(new { type = "render", screen = _screen }, ct);
-            await client.SendAsync(new { type = "state", values = CurrentState() }, ct);
+            await client.SendAsync(new { type = "state", values = await CurrentStateAsync() }, ct);
 
             var buffer = new byte[4096];
             while (socket.State == WebSocketState.Open && !ct.IsCancellationRequested)
@@ -142,13 +165,35 @@ public sealed class RemoteHub
 
     private async Task BroadcastStateIfChangedAsync(CancellationToken ct, bool force = false)
     {
-        var volume = SafeVolume();
-        if (!force && volume == _lastVolume) return;
-        _lastVolume = volume;
+        await _broadcastGate.WaitAsync(ct);
+        try
+        {
+            var values = new Dictionary<string, object?>();
+            var volume = SafeVolume();
+            if (force || volume != _lastVolume) values["volume"] = volume;
+            _lastVolume = volume;
 
-        var message = new { type = "state", values = new { volume } };
-        foreach (var c in _clients.Values)
-            try { await c.SendAsync(message, ct); } catch { /* client en cours de déconnexion */ }
+            foreach (var (name, read) in _states)
+            {
+                var state = await SafeReadAsync(name, read);
+                var signature = state?.Signature;
+                if (!force && _lastSignatures.TryGetValue(name, out var last) && last == signature) continue;
+                _lastSignatures[name] = signature;
+                values[name] = state?.Value;
+            }
+            if (values.Count == 0) return;
+
+            var message = new { type = "state", values };
+            foreach (var c in _clients.Values)
+                try { await c.SendAsync(message, ct); } catch { /* client en cours de déconnexion */ }
+        }
+        finally { _broadcastGate.Release(); }
+    }
+
+    private static async Task<StateValue?> SafeReadAsync(string name, Func<Task<StateValue?>> read)
+    {
+        try { return await read(); }
+        catch (Exception ex) { Console.WriteLine($"Erreur sur l'état {name} : {ex.Message}"); return null; }
     }
 
     /// <summary>Déconnecte tous les téléphones (ex. après changement de la clé d'appairage).</summary>
@@ -180,3 +225,7 @@ public sealed class RemoteHub
             socket.CloseOutputAsync(status, reason, CancellationToken.None);
     }
 }
+
+/// <summary>Valeur d'état envoyée au téléphone, et ce qui doit changer pour qu'elle soit renvoyée.</summary>
+/// <param name="Signature">Ex. le titre et la position arrondie : la position qui avance d'elle-même ne provoque pas d'envoi.</param>
+public sealed record StateValue(object Value, string Signature);

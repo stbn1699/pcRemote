@@ -50,6 +50,8 @@ public partial class App : Application
 
         Updater.CleanUp();
         Settings = AppSettings.Load();
+        Screens.IsVisible = app => Settings.IsAppVisible(app.Id);
+        _ = Hub.ShowScreenAsync(Screens.Home()); // accueil du téléphone avec les applications choisies
 
         // Seule la version officielle se lance avec Windows : la version de dev ne touche jamais à ce réglage.
         if (!Edition.IsDev)
@@ -79,6 +81,9 @@ public partial class App : Application
         // Télécommandes des applications (zone « Applications » de l'accueil).
         var youtube = new Apps.YouTubeRemote(Hub);
         youtube.ActionDone += action => Dispatcher.BeginInvoke(() => (_osd ??= new VolumeOsd()).ShowAction(action));
+        Apps.TidalSearch.Credentials = () => (Settings.TidalClientId, Settings.TidalClientSecret);
+        var tidal = new Apps.TidalRemote(Hub);
+        tidal.ActionDone += action => Dispatcher.BeginInvoke(() => (_osd ??= new VolumeOsd()).ShowAction(action));
 
         // Jauge à l'écran quand le volume change depuis le téléphone.
         Hub.VolumeChangedByRemote += volume => Dispatcher.BeginInvoke(() => (_osd ??= new VolumeOsd()).ShowVolume(volume));
@@ -152,6 +157,16 @@ public partial class App : Application
     }
 
     /// <summary>Appelé quand on ferme la fenêtre : la télécommande continue de fonctionner en arrière-plan.</summary>
+    /// <summary>Affiche ou masque une application sur le téléphone, qui se met à jour aussitôt.</summary>
+    public void SetAppVisible(string id, bool visible)
+    {
+        Settings.HiddenApps.Remove(id);
+        if (!visible) Settings.HiddenApps.Add(id);
+        Settings.Save();
+        // L'accueil change ; un téléphone qui affiche l'application masquée revient à l'accueil.
+        if (Hub.CurrentScreenId == "home" || (!visible && Hub.CurrentScreenId == id)) _ = Hub.ShowScreenAsync(Screens.Home());
+    }
+
     public void HideToTray()
     {
         _window?.Hide();

@@ -59,44 +59,198 @@
                 </Grid>
             </Border>
 
-            <!-- QR code -->
-            <Border Margin="0,28,0,0" Width="236" Height="236" Background="White" CornerRadius="22" Padding="18"
-                    HorizontalAlignment="Center">
-                <Border.Effect>
-                    <DropShadowEffect BlurRadius="40" ShadowDepth="0" Opacity="0.35" Color="#4F8CFF" />
-                </Border.Effect>
-                <Image x:Name="QrImage" RenderOptions.BitmapScalingMode="NearestNeighbor" />
-            </Border>
-
-            <!-- Consigne -->
-            <TextBlock Margin="32,30,32,0" HorizontalAlignment="Center" TextAlignment="Center"
-                       FontFamily="{StaticResource Josefin}" FontWeight="Bold" FontSize="22"
-                       Text="Scanne ce code avec ton téléphone" />
-            <TextBlock Margin="40,8,40,0" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap"
-                       FontSize="13" Foreground="{StaticResource Muted}"
-                       Text="Ouvre l'app PC Remote, le téléphone sur la même box que ce PC." />
-
-            <!-- Adresse (cliquer pour en choisir une autre) -->
-            <Button x:Name="AddressButton" Style="{StaticResource LinkButton}" Margin="0,14,0,0" HorizontalAlignment="Center"
-                    Click="Address_Click" ToolTip="Choisir une autre adresse si le téléphone ne se connecte pas">
-                <StackPanel Orientation="Horizontal">
-                    <TextBlock x:Name="AddressText" FontSize="12" Text="—" />
-                    <TextBlock Margin="6,1,0,0" FontFamily="{StaticResource Icons}" FontSize="9" VerticalAlignment="Center" Text="&#xE70D;" />
-                </StackPanel>
-                <Button.ContextMenu>
-                    <ContextMenu x:Name="AddressMenu" Placement="Bottom" />
-                </Button.ContextMenu>
-            </Button>
-
-            <!-- État -->
-            <Border Margin="24,26,24,24" Padding="16,12" CornerRadius="14"
+            <!-- Onglets -->
+            <Border Margin="16,12,16,0" Padding="3" CornerRadius="12" Background="{StaticResource Surface}"
                     BorderBrush="{StaticResource Line}" BorderThickness="1">
-                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
-                    <Ellipse x:Name="StatusDot" Width="8" Height="8" Fill="{StaticResource Muted}" VerticalAlignment="Center" />
-                    <TextBlock x:Name="StatusText" Margin="10,0,0,0" FontSize="13" VerticalAlignment="Center"
-                               Text="En attente d'un téléphone" />
-                </StackPanel>
+                <UniformGrid Columns="2">
+                    <RadioButton x:Name="HomeTab" Style="{StaticResource NavTab}" Content="Accueil" IsChecked="True" Checked="Tab_Checked" />
+                    <RadioButton x:Name="AppsTab" Style="{StaticResource NavTab}" Content="Applications" Checked="Tab_Checked" />
+                </UniformGrid>
             </Border>
+
+            <!-- ===== Accueil ===== -->
+            <StackPanel x:Name="HomePage">
+                <!-- Téléphone connecté : le QR code n'est plus utile -->
+                <StackPanel x:Name="ConnectedPanel" Visibility="Collapsed" Margin="24,30,24,0">
+                    <Grid Width="104" Height="104" HorizontalAlignment="Center">
+                        <Ellipse Fill="#1430A46C" Stroke="#5530A46C" StrokeThickness="1.5">
+                            <Ellipse.Effect>
+                                <DropShadowEffect BlurRadius="40" ShadowDepth="0" Opacity="0.45" Color="#30A46C" />
+                            </Ellipse.Effect>
+                        </Ellipse>
+                        <TextBlock FontFamily="{StaticResource Icons}" FontSize="40" Text="&#xE8EA;" Foreground="{StaticResource Text}"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        <Border Width="26" Height="26" CornerRadius="13" Background="{StaticResource Online}" BorderBrush="{StaticResource Bg}"
+                                BorderThickness="3" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,4,4">
+                            <TextBlock FontFamily="{StaticResource Icons}" FontSize="10" Text="&#xE73E;" Foreground="White"
+                                       HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                    </Grid>
+                    <TextBlock x:Name="ConnectedTitle" Margin="0,22,0,0" HorizontalAlignment="Center" FontFamily="{StaticResource Josefin}"
+                               FontWeight="Bold" FontSize="22" Text="Téléphone connecté" />
+                    <TextBlock Margin="16,6,16,0" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" FontSize="13"
+                               Foreground="{StaticResource Muted}" Text="Tout est prêt : pilote ce PC depuis ton téléphone." />
+
+                    <!-- Applications affichées sur le téléphone -->
+                    <Button Style="{StaticResource RowButton}" Margin="0,24,0,0" Click="ManageApps_Click">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel>
+                                <TextBlock Text="Sur le téléphone" FontSize="12" Foreground="{StaticResource Muted}" />
+                                <StackPanel x:Name="VisibleAppsIcons" Orientation="Horizontal" Margin="0,8,0,0" />
+                                <TextBlock x:Name="NoVisibleApps" Text="Aucune application" FontSize="13" Margin="0,6,0,0" Visibility="Collapsed" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                <TextBlock Text="Gérer" FontSize="13" Foreground="{StaticResource Muted}" VerticalAlignment="Center" />
+                                <TextBlock Margin="8,1,0,0" FontFamily="{StaticResource Icons}" FontSize="11" Text="&#xE76C;"
+                                           Foreground="{StaticResource Muted}" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Grid>
+                    </Button>
+
+                    <Button x:Name="ShowQrButton" Style="{StaticResource LinkButton}" Margin="0,14,0,0" HorizontalAlignment="Center"
+                            Click="ShowQr_Click">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock FontFamily="{StaticResource Icons}" FontSize="12" Text="&#xED14;" VerticalAlignment="Center" />
+                            <TextBlock Margin="8,0,0,0" FontSize="12.5" Text="Associer un autre téléphone" />
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
+
+                <!-- Association : QR code à scanner -->
+                <StackPanel x:Name="PairPanel">
+                    <Border Margin="0,28,0,0" Width="236" Height="236" Background="White" CornerRadius="22" Padding="18"
+                            HorizontalAlignment="Center">
+                        <Border.Effect>
+                            <DropShadowEffect BlurRadius="40" ShadowDepth="0" Opacity="0.35" Color="#4F8CFF" />
+                        </Border.Effect>
+                        <Image x:Name="QrImage" RenderOptions.BitmapScalingMode="NearestNeighbor" />
+                    </Border>
+
+                    <TextBlock Margin="32,30,32,0" HorizontalAlignment="Center" TextAlignment="Center"
+                               FontFamily="{StaticResource Josefin}" FontWeight="Bold" FontSize="22"
+                               Text="Scanne ce code avec ton téléphone" />
+                    <TextBlock Margin="40,8,40,0" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap"
+                               FontSize="13" Foreground="{StaticResource Muted}"
+                               Text="Ouvre l'app PC Remote, le téléphone sur la même box que ce PC." />
+
+                    <!-- Adresse (cliquer pour en choisir une autre) -->
+                    <Button x:Name="AddressButton" Style="{StaticResource LinkButton}" Margin="0,14,0,0" HorizontalAlignment="Center"
+                            Click="Address_Click" ToolTip="Choisir une autre adresse si le téléphone ne se connecte pas">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock x:Name="AddressText" FontSize="12" Text="—" />
+                            <TextBlock Margin="6,1,0,0" FontFamily="{StaticResource Icons}" FontSize="9" VerticalAlignment="Center" Text="&#xE70D;" />
+                        </StackPanel>
+                        <Button.ContextMenu>
+                            <ContextMenu x:Name="AddressMenu" Placement="Bottom" />
+                        </Button.ContextMenu>
+                    </Button>
+
+                    <Button x:Name="HideQrButton" Style="{StaticResource LinkButton}" Margin="0,4,0,0" HorizontalAlignment="Center"
+                            Visibility="Collapsed" Click="HideQr_Click">
+                        <TextBlock FontSize="12.5" Text="Masquer le QR code" />
+                    </Button>
+                </StackPanel>
+
+                <!-- État (quand aucun téléphone n'est connecté : sinon l'accueil le dit déjà) -->
+                <Border x:Name="StatusCard" Margin="24,26,24,24" Padding="16,12" CornerRadius="14"
+                        BorderBrush="{StaticResource Line}" BorderThickness="1">
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                        <Ellipse x:Name="StatusDot" Width="8" Height="8" Fill="{StaticResource Muted}" VerticalAlignment="Center" />
+                        <TextBlock x:Name="StatusText" Margin="10,0,0,0" FontSize="13" VerticalAlignment="Center"
+                                   Text="En attente d'un téléphone" />
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+
+            <!-- ===== Applications ===== -->
+            <StackPanel x:Name="AppsPage" Visibility="Collapsed" Margin="16,22,16,24">
+                <TextBlock Margin="4,0,0,0" FontFamily="{StaticResource Josefin}" FontWeight="Bold" FontSize="20" Text="Applications" />
+                <TextBlock Margin="4,4,0,14" FontSize="12.5" TextWrapping="Wrap" Foreground="{StaticResource Muted}"
+                           Text="Choisis celles qui apparaissent sur le téléphone. Clique sur une application pour ses réglages." />
+                <StackPanel x:Name="AppsList" />
+            </StackPanel>
+
+            <!-- ===== Réglages d'une application ===== -->
+            <StackPanel x:Name="AppPage" Visibility="Collapsed" Margin="16,14,16,24">
+                <Button Style="{StaticResource LinkButton}" HorizontalAlignment="Left" Click="BackToApps_Click">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock FontFamily="{StaticResource Icons}" FontSize="10" Text="&#xE76B;" VerticalAlignment="Center" />
+                        <TextBlock Margin="8,0,0,0" FontSize="12.5" Text="Applications" />
+                    </StackPanel>
+                </Button>
+
+                <Grid Margin="4,12,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <ContentControl x:Name="AppPageIcon" VerticalAlignment="Top" />
+                    <StackPanel Grid.Column="1" Margin="14,2,0,0" VerticalAlignment="Center">
+                        <TextBlock x:Name="AppPageName" FontFamily="{StaticResource Josefin}" FontWeight="Bold" FontSize="22" />
+                        <TextBlock x:Name="AppPageDescription" Margin="0,3,0,0" FontSize="12.5" TextWrapping="Wrap" Foreground="{StaticResource Muted}" />
+                    </StackPanel>
+                </Grid>
+
+                <!-- Visible sur le téléphone -->
+                <Border Margin="0,18,0,0" Padding="14,12" CornerRadius="14" Background="{StaticResource Surface}"
+                        BorderBrush="{StaticResource Line}" BorderThickness="1">
+                    <Grid>
+                        <StackPanel>
+                            <TextBlock Text="Afficher sur le téléphone" FontSize="13.5" />
+                            <TextBlock Margin="0,2,0,0" Text="Tuile dans la zone « Applications » de l'accueil" FontSize="12" Foreground="{StaticResource Muted}" />
+                        </StackPanel>
+                        <CheckBox x:Name="AppPageVisible" Style="{StaticResource Switch}" HorizontalAlignment="Right" VerticalAlignment="Center"
+                                  Checked="AppPageVisible_Click" Unchecked="AppPageVisible_Click" />
+                    </Grid>
+                </Border>
+
+                <!-- YouTube -->
+                <Border x:Name="YouTubeSettings" Visibility="Collapsed" Margin="0,12,0,0" Padding="14,12" CornerRadius="14"
+                        BorderBrush="{StaticResource Line}" BorderThickness="1">
+                    <TextBlock TextWrapping="Wrap" FontSize="12.5" Foreground="{StaticResource Muted}"
+                               Text="Rien d'autre à régler : YouTube s'ouvre dans ton navigateur." />
+                </Border>
+
+                <!-- TIDAL -->
+                <Border x:Name="TidalSettings" Visibility="Collapsed" Margin="0,12,0,0" Padding="14,14" CornerRadius="14"
+                        BorderBrush="{StaticResource Line}" BorderThickness="1">
+                    <StackPanel>
+                        <TextBlock Text="Recherche de titres et d'albums" FontSize="13.5" />
+                        <TextBlock Margin="0,6,0,0" TextWrapping="Wrap" FontSize="12" Foreground="{StaticResource Muted}">
+                            La recherche passe par l'API officielle de TIDAL. Crée une application gratuite sur
+                            <Hyperlink NavigateUri="https://developer.tidal.com/dashboard" RequestNavigate="Link_RequestNavigate"
+                                       Foreground="{StaticResource Accent}">developer.tidal.com</Hyperlink>
+                            (connexion avec ton compte TIDAL), puis colle ici son Client ID et son Client Secret.
+                        </TextBlock>
+
+                        <TextBlock Margin="0,14,0,5" Text="Client ID" FontSize="12" />
+                        <Border Style="{StaticResource FieldBorder}">
+                            <TextBox x:Name="TidalClientId" Style="{StaticResource Field}" TextChanged="TidalKey_Changed" />
+                        </Border>
+                        <TextBlock Margin="0,10,0,5" Text="Client Secret" FontSize="12" />
+                        <Border Style="{StaticResource FieldBorder}">
+                            <PasswordBox x:Name="TidalClientSecret" Style="{StaticResource SecretField}" PasswordChanged="TidalKey_Changed" />
+                        </Border>
+
+                        <Grid Margin="0,14,0,0">
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <TextBlock x:Name="TidalKeyIcon" Margin="0,0,7,0" FontFamily="{StaticResource Icons}" FontSize="12" VerticalAlignment="Center" />
+                                <TextBlock x:Name="TidalKeyStatus" FontSize="12" TextWrapping="Wrap" MaxWidth="210"
+                                           VerticalAlignment="Center" Foreground="{StaticResource Muted}" />
+                            </StackPanel>
+                            <Button x:Name="TidalSaveButton" Style="{StaticResource AccentButton}" HorizontalAlignment="Right"
+                                    Content="Enregistrer" Click="TidalSave_Click" />
+                        </Grid>
+
+                        <TextBlock Margin="0,14,0,0" TextWrapping="Wrap" FontSize="12" Foreground="{StaticResource Muted}"
+                                   Text="Lecture, morceaux, position, volume et pochette marchent sans clé." />
+                    </StackPanel>
+                </Border>
+            </StackPanel>
         </StackPanel>
     </Border>
 </Window>

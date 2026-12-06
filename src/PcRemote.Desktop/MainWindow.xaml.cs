@@ -7,6 +7,7 @@ using System.Windows.Controls;
 using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
+using PcRemote.Desktop.Apps;
 using PcRemote.Desktop.Network;
 using PcRemote.Desktop.Remote;
 using PcRemote.Desktop.Updates;
@@ -150,8 +151,14 @@ public partial class MainWindow : Window
 
     // ---- État ----
 
+    private int _clientCount;
+    private bool _showQr; // QR code réaffiché pour associer un autre téléphone
+
     private void UpdateStatus(int count)
     {
+        _clientCount = count;
+        if (count == 0) _showQr = false;
+        UpdateHome();
         StatusText.Text = count switch
         {
             0 => "En attente d'un téléphone",
@@ -159,6 +166,216 @@ public partial class MainWindow : Window
             _ => $"{count} téléphones connectés",
         };
         StatusDot.Fill = (Brush)FindResource(count > 0 ? "Online" : "Muted");
+    }
+
+    /// <summary>Accueil : le QR code tant qu'aucun téléphone n'est connecté, sinon l'état et les applications du téléphone.</summary>
+    private void UpdateHome()
+    {
+        var connected = _clientCount > 0;
+        ConnectedPanel.Visibility = connected ? Visibility.Visible : Visibility.Collapsed;
+        PairPanel.Visibility = !connected || _showQr ? Visibility.Visible : Visibility.Collapsed;
+        ShowQrButton.Visibility = connected && !_showQr ? Visibility.Visible : Visibility.Collapsed;
+        HideQrButton.Visibility = connected && _showQr ? Visibility.Visible : Visibility.Collapsed;
+        StatusCard.Visibility = connected ? Visibility.Collapsed : Visibility.Visible;
+        ConnectedTitle.Text = _clientCount > 1 ? $"{_clientCount} téléphones connectés" : "Téléphone connecté";
+
+        if (connected) PairPanel.Margin = new Thickness(0, 0, 0, 24);
+        else PairPanel.Margin = new Thickness(0);
+        VisibleAppsIcons.Children.Clear();
+        foreach (var info in AppCatalog.All.Where(a => App.Settings.IsAppVisible(a.App.Id)))
+        {
+            var icon = AppIcon(info, 30);
+            icon.Margin = new Thickness(0, 0, 8, 0);
+            icon.ToolTip = info.App.Name;
+            VisibleAppsIcons.Children.Add(icon);
+        }
+        NoVisibleApps.Visibility = VisibleAppsIcons.Children.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private void ShowQr_Click(object sender, RoutedEventArgs e) { _showQr = true; UpdateHome(); }
+    private void HideQr_Click(object sender, RoutedEventArgs e) { _showQr = false; UpdateHome(); }
+    private void ManageApps_Click(object sender, RoutedEventArgs e) => AppsTab.IsChecked = true;
+
+    // ---- Onglets ----
+
+    private void Tab_Checked(object sender, RoutedEventArgs e)
+    {
+        if (HomePage is null) return; // pendant InitializeComponent
+        HomePage.Visibility = HomeTab.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+        AppsPage.Visibility = AppsTab.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+        AppPage.Visibility = Visibility.Collapsed;
+        if (AppsTab.IsChecked == true) BuildAppsList();
+        else UpdateHome();
+    }
+
+    // ---- Applications ----
+
+    private AppInfo? _openApp;
+    private bool _loadingApp;
+
+    /// <summary>Une ligne par application : icône, nom, description, interrupteur « sur le téléphone » ; cliquer ouvre ses réglages.</summary>
+    private void BuildAppsList()
+    {
+        AppsList.Children.Clear();
+        foreach (var info in AppCatalog.All)
+        {
+            var grid = new Grid();
+            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+
+            var icon = AppIcon(info, 40);
+            icon.VerticalAlignment = VerticalAlignment.Center;
+            grid.Children.Add(icon);
+
+            var text = new StackPanel { Margin = new Thickness(12, 0, 10, 0), VerticalAlignment = VerticalAlignment.Center };
+            text.Children.Add(new TextBlock { Text = info.App.Name, FontSize = 14, FontWeight = FontWeights.SemiBold });
+            text.Children.Add(new TextBlock
+            {
+                Text = info.Description, FontSize = 11.5, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 2, 0, 0),
+                Foreground = (Brush)FindResource("Muted"),
+            });
+            Grid.SetColumn(text, 1);
+            grid.Children.Add(text);
+
+            var toggle = new CheckBox
+            {
+                Style = (Style)FindResource("Switch"), IsChecked = App.Settings.IsAppVisible(info.App.Id),
+                VerticalAlignment = VerticalAlignment.Center, ToolTip = "Afficher sur le téléphone",
+            };
+            RoutedEventHandler changed = (_, _) => { App.SetAppVisible(info.App.Id, toggle.IsChecked == true); UpdateHome(); };
+            toggle.Checked += changed;
+            toggle.Unchecked += changed;
+            Grid.SetColumn(toggle, 2);
+            grid.Children.Add(toggle);
+
+            var chevron = new TextBlock
+            {
+                FontFamily = (FontFamily)FindResource("Icons"), FontSize = 11, Text = "\uE76C", Margin = new Thickness(12, 0, 0, 0),
+                VerticalAlignment = VerticalAlignment.Center, Foreground = (Brush)FindResource("Muted"),
+            };
+            Grid.SetColumn(chevron, 3);
+            grid.Children.Add(chevron);
+
+            var row = new Button { Style = (Style)FindResource("RowButton"), Content = grid, Margin = new Thickness(0, 0, 0, 10) };
+            row.Click += (_, _) => OpenApp(info);
+            AppsList.Children.Add(row);
+        }
+    }
+
+    private void OpenApp(AppInfo info)
+    {
+        _openApp = info;
+        AppsPage.Visibility = Visibility.Collapsed;
+        AppPage.Visibility = Visibility.Visible;
+        AppPageIcon.Content = AppIcon(info, 56);
+        AppPageName.Text = info.App.Name;
+        AppPageDescription.Text = info.Description;
+        _loadingApp = true;
+        AppPageVisible.IsChecked = App.Settings.IsAppVisible(info.App.Id);
+        _loadingApp = false;
+
+        YouTubeSettings.Visibility = info.App == YouTubeRemote.App ? Visibility.Visible : Visibility.Collapsed;
+        TidalSettings.Visibility = info.App == TidalRemote.App ? Visibility.Visible : Visibility.Collapsed;
+        if (info.App == TidalRemote.App) LoadTidalKey();
+    }
+
+    private void BackToApps_Click(object sender, RoutedEventArgs e)
+    {
+        AppPage.Visibility = Visibility.Collapsed;
+        AppsPage.Visibility = Visibility.Visible;
+        BuildAppsList();
+    }
+
+    private void AppPageVisible_Click(object sender, RoutedEventArgs e)
+    {
+        if (_openApp is null || _loadingApp) return;
+        App.SetAppVisible(_openApp.App.Id, AppPageVisible.IsChecked == true);
+        UpdateHome();
+    }
+
+    /// <summary>Icône carrée arrondie d'une application (même dessin que sa tuile sur le téléphone).</summary>
+    private static Border AppIcon(AppInfo info, double size)
+    {
+        var path = new System.Windows.Shapes.Path { Data = Geometry.Parse(info.IconPath), Fill = Brushes.White };
+        var canvas = new Canvas { Width = 100, Height = 100, Children = { path } };
+        return new Border
+        {
+            Width = size, Height = size, CornerRadius = new CornerRadius(size * 0.24),
+            Background = new SolidColorBrush((Color)ColorConverter.ConvertFromString(info.IconBackground)),
+            BorderBrush = (Brush)Application.Current.FindResource("Line"), BorderThickness = new Thickness(1),
+            Child = new Viewbox { Child = canvas },
+        };
+    }
+
+    // ---- TIDAL : clé pour la recherche ----
+
+    private bool _loadingTidalKey;
+
+    private void LoadTidalKey()
+    {
+        _loadingTidalKey = true;
+        TidalClientId.Text = App.Settings.TidalClientId ?? "";
+        TidalClientSecret.Password = App.Settings.TidalClientSecret ?? "";
+        _loadingTidalKey = false;
+        TidalSaveButton.IsEnabled = false;
+        if (string.IsNullOrEmpty(App.Settings.TidalClientId) || string.IsNullOrEmpty(App.Settings.TidalClientSecret))
+            SetTidalStatus(null, "Aucune clé : la recherche est désactivée");
+        else
+            SetTidalStatus(null, "Clé enregistrée");
+    }
+
+    private void TidalKey_Changed(object sender, RoutedEventArgs e)
+    {
+        if (_loadingTidalKey) return;
+        TidalSaveButton.IsEnabled = true;
+        SetTidalStatus(null, "Modifications non enregistrées");
+    }
+
+    private async void TidalSave_Click(object sender, RoutedEventArgs e)
+    {
+        var id = TidalClientId.Text.Trim();
+        var secret = TidalClientSecret.Password.Trim();
+        App.Settings.TidalClientId = id.Length > 0 ? id : null;
+        App.Settings.TidalClientSecret = secret.Length > 0 ? secret : null;
+        App.Settings.Save();
+        TidalSearch.ForgetToken();
+        TidalSaveButton.IsEnabled = false;
+
+        if (id.Length == 0 || secret.Length == 0)
+        {
+            SetTidalStatus(null, id.Length == 0 && secret.Length == 0 ? "Clé retirée : la recherche est désactivée" : "Il manque le Client ID ou le Client Secret");
+            return;
+        }
+
+        // On vérifie la clé tout de suite auprès de TIDAL.
+        SetTidalStatus(null, "Vérification de la clé…");
+        try
+        {
+            using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+            await TidalSearch.TestAsync(id, secret, cts.Token);
+            SetTidalStatus(true, "Clé valide : la recherche est prête");
+        }
+        catch (SearchUnavailableException) { SetTidalStatus(false, "Clé refusée par TIDAL : vérifie le Client ID et le Client Secret"); }
+        catch (Exception) { SetTidalStatus(false, "Impossible de joindre TIDAL pour vérifier la clé (connexion Internet ?)"); }
+    }
+
+    /// <param name="ok">true : coche verte ; false : erreur ; null : simple information.</param>
+    private void SetTidalStatus(bool? ok, string text)
+    {
+        TidalKeyStatus.Text = text;
+        TidalKeyIcon.Text = ok switch { true => "\uE73E", false => "\uE783", null => "" };
+        TidalKeyIcon.Visibility = ok is null ? Visibility.Collapsed : Visibility.Visible;
+        var brush = ok switch { true => (Brush)FindResource("Online"), false => new SolidColorBrush(Color.FromRgb(0xE5, 0x48, 0x4D)), null => (Brush)FindResource("Muted") };
+        TidalKeyIcon.Foreground = brush;
+        TidalKeyStatus.Foreground = brush;
+    }
+
+    private void Link_RequestNavigate(object sender, System.Windows.Navigation.RequestNavigateEventArgs e)
+    {
+        System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(e.Uri.AbsoluteUri) { UseShellExecute = true });
+        e.Handled = true;
     }
 
     // ---- Menu et barre de titre ----
