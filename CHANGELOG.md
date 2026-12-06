@@ -5,27 +5,14 @@ L'app PC et l'app Android se mettent à jour d'elles-mêmes quand une nouvelle v
 
 ## 1.5.0 — Toujours prêt
 
-### 🚀 Lancement avec Windows
+### Lancement avec Windows
 
 - PC Remote démarre tout seul à l'ouverture de la session, discrètement près de l'horloge : le téléphone peut s'y connecter sans rien lancer.
 - Option **Lancer au démarrage de Windows** dans le menu ⋯ pour le couper (activée par défaut).
 
-### 🧪 Version de développement séparée
-
-Une version compilée sur place (version de dev) peut maintenant tourner **en même temps** que la version officielle, sans la gêner :
-
-| | Officielle | Dev |
-| --- | --- | --- |
-| Port | 8765 | 8766 |
-| Réglages et code d'association | `%APPDATA%\PcRemote` | `%APPDATA%\PcRemote.Dev` |
-| Nom | PC Remote | PC Remote (dev), badge **DEV** |
-| Lancement avec Windows, mises à jour | oui | non |
-
-> Pour essayer la version de dev avec le téléphone, scanne son QR code avec l'appareil photo : la télécommande s'ouvre dans le navigateur et l'app reste associée à la version officielle.
-
 ## 1.4.0 — Trackpad
 
-### 🖱️ Le téléphone devient un trackpad
+### Le téléphone devient un trackpad
 
 Un nouveau bouton **Trackpad** sur l'accueil transforme le téléphone en pavé tactile pour piloter la souris du PC.
 
@@ -48,17 +35,16 @@ Un nouveau bouton **Trackpad** sur l'accueil transforme le téléphone en pavé 
   - toucher en haut ou en bas pour avancer d'un cran, et rester appuyé pour défiler en continu ;
   - toucher au centre pour le clic central.
 
-### 🛡️ Sûr
+### Sûr
 
 - Aucun bouton ne reste bloqué : si le téléphone se déconnecte, change d'écran ou passe en arrière-plan, le PC relâche les boutons enfoncés.
-- Les mouvements passent par un canal léger, qui ne renvoie rien au téléphone à chaque déplacement.
 
 > L'écran du trackpad est fourni par le PC : il suffit de mettre à jour l'app Windows.
 
 ## 1.3.0 — Recherche YouTube
 
 - Barre **Rechercher sur YouTube** sur la télécommande : un panneau plein écran sur le téléphone, avec la liste des vidéos (miniature, durée ou EN DIRECT, chaîne, vues, date).
-- La recherche est faite par le PC et réservée aux téléphones associés.
+- La recherche est réservée aux téléphones associés à ton PC.
 - La vidéo touchée s'ouvre dans l'onglet YouTube du PC, ou dans un nouvel onglet si YouTube n'est pas ouvert.
 
 ## 1.2.0 — Télécommande YouTube et Applications
@@ -77,5 +63,5 @@ Un nouveau bouton **Trackpad** sur l'accueil transforme le téléphone en pavé 
 
 - App Windows : QR code d'association, icône près de l'horloge, jauge de volume à l'écran.
 - App Android : scan du QR code, reconnexion automatique.
-- Télécommande décrite par le PC : l'app du téléphone n'a pas besoin de mise à jour pour les nouveaux écrans.
-- Mises à jour automatiques de l'app PC et de l'app Android depuis les releases GitHub.
+- Les nouveaux écrans de la télécommande arrivent avec l'app PC : pas besoin de mettre à jour l'app du téléphone.
+- Mises à jour automatiques de l'app PC et de l'app Android.
