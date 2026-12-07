@@ -3,6 +3,30 @@
 Toutes les nouveautés de PC Remote, version par version.
 L'app PC et l'app Android se mettent à jour d'elles-mêmes quand une nouvelle version sort.
 
+## 1.6.0 — Musique
+
+### Télécommandes TIDAL et Spotify
+
+Deux nouvelles tuiles sur le téléphone. La musique continue en arrière-plan sur le PC, même pendant un jeu.
+
+- Morceau en cours avec pochette, titre, artiste et barre de progression : toucher ou glisser pour changer de position.
+- Lecture / pause, ±10 s, morceau précédent / suivant.
+- Volume de l'appli seule, sans toucher au son du reste du PC.
+- **Recherche** de titres et d'albums depuis le téléphone : le résultat touché se lance sur le PC. Demande une clé gratuite, à renseigner une fois dans la fenêtre du PC.
+- Si l'appli est fermée, le téléphone propose de l'ouvrir et affiche « Ouverture… » le temps qu'elle démarre.
+
+### Nouvelle fenêtre sur le PC
+
+- Onglet **Accueil** : le QR code tant qu'aucun téléphone n'est connecté, puis l'état de la connexion. **Associer un autre téléphone** réaffiche le QR code.
+- Onglet **Applications** : afficher ou masquer chaque appli sur le téléphone, et ses réglages (clé de recherche).
+- Une appli qui n'est pas installée sur le PC n'apparaît pas sur le téléphone ; la fenêtre propose de l'installer.
+
+### Téléphone
+
+- Un bouton agit quand on relève le doigt : on peut faire défiler l'écran sans appuyer par erreur.
+
+> Tout arrive avec l'app PC : pas besoin de mettre à jour l'app du téléphone.
+
 ## 1.5.0 — Toujours prêt
 
 ### Lancement avec Windows
