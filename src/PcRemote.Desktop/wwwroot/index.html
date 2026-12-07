@@ -997,9 +997,18 @@
       active = true; fired = false; sx = e.clientX; sy = e.clientY;
       el.classList.add('pressed');
       if (item.repeat) delay = setTimeout(() => {
+        if (!el.isConnected) { stop(); return; }
         fire();
-        interval = setInterval(() => send(item.action), 120);
+        interval = setInterval(() => {
+          // Bouton remplacé pendant l'appui (écran redessiné) : il ne recevra jamais le relâchement, on arrête.
+          if (!el.isConnected || !active) { stop(); return; }
+          send(item.action);
+        }, 120);
       }, 400);
+      // Relâchement vu par la page entière : marche même si le bouton a été remplacé entre-temps.
+      // (Phase de remontée : le bouton traite son relâchement d'abord, pour déclencher un appui simple.)
+      const release = () => { stop(); ['pointerup', 'pointercancel'].forEach(ev => document.removeEventListener(ev, release)); };
+      ['pointerup', 'pointercancel'].forEach(ev => document.addEventListener(ev, release));
     });
     el.addEventListener('pointermove', (e) => {
       if (active && Math.hypot(e.clientX - sx, e.clientY - sy) > PRESS_SLOP && !fired) stop(); // on fait défiler : annulé

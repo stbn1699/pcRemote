@@ -25,7 +25,7 @@ Toutes les applis, sites et fonctions qui pourraient avoir leur télécommande d
 | --- | --- | --- | --- | --- |
 | ✅ | TIDAL | M, L | 🔑 | Clé développeur gratuite (developer.tidal.com) |
 | ✅ | Spotify | M, C, L | 🔑 | API Web gratuite pour la recherche ; lancement par `spotify:track:…`. Piloter la lecture par l'API demande Premium. |
-| ⬜ | Deezer | M, C | ✓ | API de recherche publique sans clé (api.deezer.com) |
+| ✅ | Deezer | M, L | ✓ | API de recherche publique sans clé (api.deezer.com) ; lancement par `deezer://www.deezer.com/track/…` |
 | ⬜ | Apple Music | M | ✓ | API iTunes Search sans clé |
 | ⬜ | Amazon Music | M, C | ✗ | |
 | ⬜ | YouTube Music | M, C | ✓ | Même principe de recherche que YouTube |

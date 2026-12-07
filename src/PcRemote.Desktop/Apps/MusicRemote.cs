@@ -45,6 +45,30 @@ public abstract class MusicRemote
     /// <summary>Session des commandes multimédia de Windows qui appartient à l'application.</summary>
     protected virtual bool IsSession(string appId) => appId.Contains(ProcessName, StringComparison.OrdinalIgnoreCase);
 
+    /// <summary>
+    /// La fenêtre de l'application doit rester ouverte (derrière les autres) après un lien, au lieu de retourner dans la barre
+    /// des tâches : il faut pouvoir lire sa page pour lancer la lecture (Deezer). Elle y retourne une fois la lecture lancée.
+    /// </summary>
+    protected virtual bool NeedsWindowToPlay => false;
+
+    /// <summary>
+    /// Lecture / pause quand l'application n'est pas encore dans les commandes multimédia de Windows (Deezer ne s'y
+    /// annonce qu'à la première lecture). Retourne false si rien n'a pu être fait.
+    /// </summary>
+    protected virtual Task<bool> PlayPauseWithoutSessionAsync() => Task.FromResult(false);
+
+    /// <summary>
+    /// Change le volume de <paramref name="delta"/> points et retourne le nouveau volume (0-100), ou null si impossible.
+    /// Par défaut, le volume de l'application dans le mélangeur de Windows.
+    /// </summary>
+    protected virtual int? ChangeVolume(int delta) => AppVolume.Change(IsAppProcess, delta);
+
+    /// <summary>Volume actuel (0-100) affiché sur le téléphone, ou null s'il est inconnu.</summary>
+    protected virtual int? ReadVolume() => AppVolume.Get(IsAppProcess);
+
+    /// <summary>Commandes multimédia de Windows pour cette application.</summary>
+    protected MediaSession Session => _media;
+
     /// <summary>Programmes de l'application (le son de TIDAL vient de « TIDALPlayer »).</summary>
     protected bool IsAppProcess(string name) => name.StartsWith(ProcessName, StringComparison.OrdinalIgnoreCase);
 
@@ -64,7 +88,11 @@ public abstract class MusicRemote
             clients = count;
         };
 
-        Media("playpause", new("playpause", "Lecture / pause"), _media.PlayPauseAsync);
+        Media("playpause", new("playpause", "Lecture / pause"), async () =>
+        {
+            if (!await _media.IsRunningAsync() && IsRunning() && await PlayPauseWithoutSessionAsync()) return;
+            await _media.PlayPauseAsync();
+        });
         Media("next", new("next", "Morceau suivant"), _media.NextAsync);
         Media("previous", new("previous", "Morceau précédent"), _media.PreviousAsync);
         Media("back", new(null, "secondes", Text: "−10"), () => _media.SeekByAsync(-SeekStep));
@@ -134,14 +162,14 @@ public abstract class MusicRemote
 
     private void Volume(int delta)
     {
-        var volume = AppVolume.Change(IsAppProcess, delta);
+        var volume = ChangeVolume(delta);
         if (volume is not null) ActionDone?.Invoke(new ActionFeedback(null, $"Volume {_app.Name}", Text: volume.Value.ToString(CultureInfo.InvariantCulture), Color: _app.Color));
     }
 
     private void Play(string? id)
     {
         if (id is null || PlayUri(id) is not { } uri) return; // on n'ouvre jamais une adresse venue d'ailleurs
-        _ = LaunchInBackgroundAsync(uri, IsRunning(), ensurePlaying: true);
+        _ = LaunchInBackgroundAsync(uri, IsRunning(), ensurePlaying: true, id);
         ActionDone?.Invoke(new ActionFeedback("play", id.StartsWith("album:") ? "Album lancé" : "Titre lancé", Color: _app.Color));
     }
 
@@ -149,7 +177,7 @@ public abstract class MusicRemote
     /// Ouvre un lien de l'application puis la remet derrière : la fenêtre qui était devant (ex. un jeu) reprend le premier plan,
     /// et l'application retourne dans la barre des tâches si elle y était réduite.
     /// </summary>
-    private async Task LaunchInBackgroundAsync(string url, bool wasRunning, bool ensurePlaying)
+    private async Task LaunchInBackgroundAsync(string url, bool wasRunning, bool ensurePlaying, string? id = null)
     {
         var previous = WindowList.Foreground;
         if (previous != IntPtr.Zero && WindowList.ProcessName(previous) is { } name && IsAppProcess(name)) previous = IntPtr.Zero; // déjà sur l'application : rien à rendre
@@ -173,7 +201,7 @@ public abstract class MusicRemote
                 var fg = WindowList.Foreground;
                 if (fg == IntPtr.Zero || fg == previous || WindowList.ProcessName(fg) is not { } n || !IsAppProcess(n)) continue;
 
-                if (wasHidden) ShowWindow(fg, SW_SHOWMINNOACTIVE);
+                if (wasHidden && !NeedsWindowToPlay) ShowWindow(fg, SW_SHOWMINNOACTIVE);
                 else SetWindowPos(fg, HWND_BOTTOM, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
                 if (IsWindow(previous)) WindowList.Activate(previous);
                 if (!pushedBack) { pushedBack = true; limit = watch.Elapsed + TimeSpan.FromSeconds(1.5); } // elle peut repasser devant une fois
@@ -181,6 +209,19 @@ public abstract class MusicRemote
         }
 
         if (!ensurePlaying) return;
+        await EnsurePlayingAsync(id!, before, wasRunning);
+
+        // Fenêtre gardée ouverte pour lancer la lecture : elle retourne dans la barre des tâches, sauf si on est passé dessus.
+        if (wasHidden && NeedsWindowToPlay)
+            foreach (var h in AppWindows())
+                if (h != WindowList.Foreground && IsWindowVisible(h) && !IsIconic(h)) ShowWindow(h, SW_SHOWMINNOACTIVE);
+    }
+
+    /// <summary>Après le lien d'un titre ou d'un album : s'assure que la lecture démarre.</summary>
+    /// <param name="id">Titre ou album lancé ("track:123"...).</param>
+    /// <param name="before">Morceau en cours avant le lien.</param>
+    protected virtual async Task EnsurePlayingAsync(string id, NowPlaying? before, bool wasRunning)
+    {
         // Le lien lance la lecture ; si l'application a chargé le morceau sans le jouer, on appuie sur lecture.
         // (Si c'est encore l'ancien morceau, on n'y touche pas : lecture le relancerait, lui.)
         for (var i = 0; i < 2; i++)
@@ -220,7 +261,7 @@ public abstract class MusicRemote
             return new StateValue(new { running = false, closed }, closed ? "closed" : "off");
         }
 
-        var volume = AppVolume.Get(IsAppProcess);
+        var volume = ReadVolume();
         var cover = _media.Cover is null ? null : $"/api/image/{_coverImage}?v={_media.CoverVersion}";
         var value = new
         {

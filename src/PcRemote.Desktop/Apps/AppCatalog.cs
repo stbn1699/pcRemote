@@ -2,7 +2,7 @@ namespace PcRemote.Desktop.Apps;
 
 /// <summary>Ce que la fenêtre du PC montre d'une application : sa description et son icône, dessinée sur 100 × 100.</summary>
 /// <param name="IconBackground">Fond de l'icône (#RRGGBB).</param>
-/// <param name="IconPath">Dessin blanc de l'icône (chemin SVG, même dessin que sur le téléphone).</param>
+/// <param name="IconPath">Dessin blanc de l'icône (chemin SVG, même dessin que sur le téléphone ; « F1 » au début : les formes qui se chevauchent s'additionnent).</param>
 /// <param name="IsInstalled">Application présente sur le PC (null : rien à installer, ex. un site web).</param>
 /// <param name="InstallUrl">Page de téléchargement, ouverte par le bouton « Installer ».</param>
 /// <param name="Key">Clé d'API pour la recherche (null : pas de clé à renseigner).</param>
@@ -36,6 +36,9 @@ public static class AppCatalog
             new(SpotifySearch.Key, "https://developer.spotify.com/dashboard",
                 "La recherche passe par l'API officielle de Spotify. Crée une application gratuite sur ",
                 " (connexion avec ton compte Spotify, option « Web API »), puis colle ici son Client ID et son Client Secret.")),
+        new(DeezerRemote.App, "Morceau en cours avec pochette, lecture, volume et recherche — Deezer reste en arrière-plan", "#A238FF",
+            "F1 M18 37.3A2.03 7.43 0 1 0 22.06 37.3A2.03 7.43 0 1 0 18 37.3ZM22.83 38.95A3.3 16.63 0 1 0 29.43 38.95A3.3 16.63 0 1 0 22.83 38.95ZM28.29 41.75A4.44 23.49 0 1 0 37.17 41.75A4.44 23.49 0 1 0 28.29 41.75ZM36.79 47.78A4.32 25.65 0 1 0 45.43 47.78A4.32 25.65 0 1 0 36.79 47.78ZM44.03 56.35A5.97 25.4 0 1 0 55.97 56.35A5.97 25.4 0 1 0 44.03 56.35ZM54.57 47.78A4.32 25.65 0 1 0 63.21 47.78A4.32 25.65 0 1 0 54.57 47.78ZM62.83 41.75A4.44 23.49 0 1 0 71.71 41.75A4.44 23.49 0 1 0 62.83 41.75ZM70.57 38.95A3.3 16.63 0 1 0 77.17 38.95A3.3 16.63 0 1 0 70.57 38.95ZM77.94 37.3A2.03 7.43 0 1 0 82 37.3A2.03 7.43 0 1 0 77.94 37.3Z",
+            DeezerRemote.IsInstalled, "https://www.deezer.com/fr/download"),
     ];
 
     public static AppInfo? Find(string id) => All.FirstOrDefault(a => a.App.Id == id);

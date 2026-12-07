@@ -88,7 +88,7 @@ public partial class App : Application
                 var id = info.App.Id;
                 key.Credentials.Read = () => Settings.GetKey(id) is { } k ? (k.ClientId, k.ClientSecret) : (null, null);
             }
-        foreach (var music in new Apps.MusicRemote[] { new Apps.TidalRemote(Hub), new Apps.SpotifyRemote(Hub) })
+        foreach (var music in new Apps.MusicRemote[] { new Apps.TidalRemote(Hub), new Apps.SpotifyRemote(Hub), new Apps.DeezerRemote(Hub) })
             music.ActionDone += action => Dispatcher.BeginInvoke(() => (_osd ??= new VolumeOsd()).ShowAction(action));
 
         // Jauge à l'écran quand le volume change depuis le téléphone.
