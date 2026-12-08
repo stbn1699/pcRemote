@@ -193,8 +193,8 @@ main { max-width: 1160px; margin: 0 auto; padding: 0 clamp(20px, 5vw, 48px); }
 .sec-grid p { margin: 0; color: var(--muted); font-size: 16px; }
 .sec-grid em { color: var(--text); font-style: normal; font-weight: 600; }
 
-.steps { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; counter-reset: none; }
-.steps li { position: relative; padding: 30px 28px 28px; border-radius: 22px; background: var(--surface); border: 1px solid var(--edge); }
+.steps { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+.steps li { padding: 30px 28px 28px; border-radius: 22px; background: var(--surface); border: 1px solid var(--edge); }
 .num {
   display: grid; place-items: center; width: 46px; height: 46px; border-radius: 50%; margin-bottom: 18px;
   background: var(--grad); font-family: var(--display); font-size: 24px; padding-top: 4px;
