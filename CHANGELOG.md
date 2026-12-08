@@ -3,6 +3,28 @@
 Toutes les nouveautés de PC Remote, version par version.
 L'app PC et l'app Android se mettent à jour d'elles-mêmes quand une nouvelle version sort.
 
+## 1.7.0 — Films et Deezer
+
+### Télécommande VLC
+
+Une nouvelle tuile sur le téléphone. Elle ouvre VLC sur le PC et le met au premier plan ; le téléphone affiche « Ouverture… » le temps qu'il démarre.
+
+- **Ouvrir quelque chose** sans toucher au PC : un fichier, un dossier entier ou un disque (DVD, Blu-ray, CD audio), choisi en parcourant le PC depuis le téléphone. Seuls les dossiers et les médias y apparaissent.
+- La télécommande s'adapte à ce qui est lu :
+  - **vidéo** : ±10 s, ±1 min, piste audio, sous-titres, vitesse, plein écran ;
+  - **musique** : pochette, morceau précédent / suivant, aléatoire, répétition ;
+  - **images** : image précédente / suivante et diaporama ;
+  - **DVD et Blu-ray** : croix directionnelle pour les menus du disque, chapitres.
+- Barre de progression : toucher ou glisser pour changer de position. Volume de VLC seul.
+- PC Remote ouvre son propre VLC, avec une commande à distance réservée au PC lui-même et protégée par un mot de passe. Les réglages de VLC ne sont pas modifiés.
+
+### Télécommande Deezer
+
+- Morceau en cours avec pochette, lecture / pause, morceau précédent / suivant, position et volume.
+- **Recherche** de titres et d'albums, sans clé à renseigner : le résultat touché se lance sur le PC, Deezer reste en arrière-plan.
+
+> Tout arrive avec l'app PC : pas besoin de mettre à jour l'app du téléphone.
+
 ## 1.6.0 — Musique
 
 ### Télécommandes TIDAL et Spotify

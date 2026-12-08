@@ -161,6 +161,7 @@ main { max-width: 1160px; margin: 0 auto; padding: 0 clamp(20px, 5vw, 48px); }
   border: 1px solid color-mix(in srgb, var(--c) 30%, transparent);
   transition: transform .2s, box-shadow .2s;
 }
+.app:last-child:nth-child(odd) { grid-column: 1 / -1; } /* nombre impair d'applis : la dernière prend toute la largeur */
 .app:hover { transform: translateY(-4px); box-shadow: 0 10px 40px color-mix(in srgb, var(--c) 18%, transparent); }
 .app img { width: 76px; height: 76px; border-radius: 20px; flex: none; box-shadow: 0 8px 20px rgba(0, 0, 0, .45); }
 .app h3 { font-size: 26px; }
