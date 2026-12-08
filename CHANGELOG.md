@@ -3,6 +3,16 @@
 Toutes les nouveautés de PC Remote, version par version.
 L'app PC et l'app Android se mettent à jour d'elles-mêmes quand une nouvelle version sort.
 
+## 1.8.0 — Dans ta langue
+
+PC Remote parle maintenant 10 langues : français, anglais, espagnol, portugais, italien, allemand, russe, arabe, japonais et chinois.
+
+- **L'appli PC** prend la langue de Windows, et la télécommande du téléphone la suit.
+- **L'appli Android** prend la langue du téléphone.
+- **En arabe**, tout s'affiche de droite à gauche.
+- **La recherche YouTube** donne des résultats dans ta langue et pour ton pays.
+- **Le site** existe aussi dans ces 10 langues, avec un menu pour choisir.
+
 ## 1.7.0 — Films et Deezer
 
 ### Télécommande VLC

@@ -3,13 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>PC Remote : ton téléphone devient la télécommande de ton PC</title>
-<meta name="description" content="Volume, fenêtres, souris, YouTube, Spotify, TIDAL, Deezer, VLC : pilote ton PC Windows depuis ton téléphone Android. Gratuit, sans compte, tout reste sur ton réseau.">
+<title data-i18n="meta.title">PC Remote : ton téléphone devient la télécommande de ton PC</title>
+<meta name="description" data-i18n-content="meta.description" content="Volume, fenêtres, souris, YouTube, Spotify, TIDAL, Deezer, VLC : pilote ton PC Windows depuis ton téléphone Android. Gratuit, sans compte, tout reste sur ton réseau.">
 <meta name="theme-color" content="#0f1115">
 <meta property="og:title" content="PC Remote">
-<meta property="og:description" content="Ton téléphone Android devient la télécommande de ton PC Windows.">
+<meta property="og:description" data-i18n-content="meta.og" content="Ton téléphone Android devient la télécommande de ton PC Windows.">
 <link rel="icon" href="assets/favicon.ico">
 <link rel="stylesheet" href="style.css">
+<script src="i18n.js"></script>
 </head>
 <body>
 <svg style="display: none">
@@ -25,12 +26,24 @@
     PC Remote
   </a>
   <nav>
-    <a href="#fonctions">Fonctions</a>
-    <a href="#applis">Applis</a>
-    <a href="#securite">Sécurité</a>
-    <a href="#installer">Installer</a>
-    <a href="#faq">Questions</a>
-    <a class="nav-cta" href="#telecharger">Télécharger</a>
+    <a href="#fonctions" data-i18n="nav.features">Fonctions</a>
+    <a href="#applis" data-i18n="nav.apps">Applis</a>
+    <a href="#securite" data-i18n="nav.security">Sécurité</a>
+    <a href="#installer" data-i18n="nav.install">Installer</a>
+    <a href="#faq" data-i18n="nav.faq">Questions</a>
+    <select id="lang" class="lang" aria-label="Langue" data-i18n-aria="nav.language">
+      <option value="fr">Français</option>
+      <option value="en">English</option>
+      <option value="es">Español</option>
+      <option value="pt">Português</option>
+      <option value="it">Italiano</option>
+      <option value="de">Deutsch</option>
+      <option value="ru">Русский</option>
+      <option value="ar">العربية</option>
+      <option value="ja">日本語</option>
+      <option value="zh">中文</option>
+    </select>
+    <a class="nav-cta" href="#telecharger" data-i18n="nav.download">Télécharger</a>
   </nav>
 </header>
 
@@ -38,23 +51,23 @@
 
   <section class="hero">
     <div>
-      <p class="eyebrow">Windows + Android · gratuit</p>
-      <h1>Ton téléphone devient la <span class="grad">télécommande</span> de ton PC.</h1>
-      <p class="lead">
+      <p class="eyebrow" data-i18n="hero.eyebrow">Windows + Android · gratuit</p>
+      <h1 data-i18n-html="hero.title">Ton téléphone devient la <span class="grad">télécommande</span> de ton PC.</h1>
+      <p class="lead" data-i18n="hero.lead">
         Le son, les fenêtres, la souris, ta musique et tes vidéos : tout se pilote depuis le canapé.
         Pas de compte, pas de cloud. Ton PC et ton téléphone se parlent directement chez toi, et ton PC n'obéit qu'à tes téléphones.
       </p>
       <div class="cta">
         <a class="btn primary" href="https://github.com/stbn1699/pcRemote/releases/latest/download/PcRemote.exe">
           <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-windows"/></svg>
-          Télécharger pour Windows
+          <span data-i18n="hero.windows">Télécharger pour Windows</span>
         </a>
         <a class="btn ghost" href="https://github.com/stbn1699/pcRemote/releases/latest/download/PcRemote.apk">
           <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-android"/></svg>
-          Appli Android
+          <span data-i18n="hero.android">Appli Android</span>
         </a>
       </div>
-      <p class="version" id="version">Dernière version sur GitHub</p>
+      <p class="version" id="version" data-i18n="hero.version">Dernière version sur GitHub</p>
     </div>
 
     <div class="hero-visual" aria-hidden="true">
@@ -63,20 +76,20 @@
         <div class="phone-notch"></div>
         <div class="screen">
           <div class="bar"><span class="dot"></span>PC Remote<span class="menu">⋯</span></div>
-          <div class="label">Volume</div>
+          <div class="label" data-i18n="phone.volume">Volume</div>
           <div class="seg">
             <div class="key">−</div>
             <div class="key pressed">+</div>
           </div>
           <div class="wide">
             <svg viewBox="0 0 24 24"><use href="#i-fenetres"/></svg>
-            Changer de fenêtre
+            <span data-i18n="phone.windows">Changer de fenêtre</span>
           </div>
           <div class="wide">
             <svg viewBox="0 0 24 24"><use href="#i-trackpad"/></svg>
-            Trackpad
+            <span data-i18n="phone.trackpad">Trackpad</span>
           </div>
-          <div class="label">Applications</div>
+          <div class="label" data-i18n="phone.apps">Applications</div>
           <div class="tiles">
             <img src="assets/apps/youtube.svg" alt="">
             <img src="assets/apps/spotify.svg" alt="">
@@ -96,83 +109,88 @@
   </section>
 
   <section id="fonctions" class="section">
-    <h2>Tout ce qu'il faut, rien de plus</h2>
-    <p class="sub">Des gros boutons, pensés pour être utilisés sans regarder l'écran.</p>
+    <h2 data-i18n="features.title">Tout ce qu'il faut, rien de plus</h2>
+    <p class="sub" data-i18n="features.sub">Des gros boutons, pensés pour être utilisés sans regarder l'écran.</p>
     <div class="grid">
       <article class="card">
         <div class="icon"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9zM16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12"/></svg></div>
-        <h3>Volume</h3>
-        <p>Monter ou baisser le son du PC. Une jauge ronde s'affiche sur l'écran pour voir où on en est.</p>
+        <h3 data-i18n="f.volume.t">Volume</h3>
+        <p data-i18n="f.volume.p">Monter ou baisser le son du PC. Une jauge ronde s'affiche sur l'écran pour voir où on en est.</p>
       </article>
       <article class="card">
         <div class="icon"><svg viewBox="0 0 24 24"><use href="#i-fenetres"/></svg></div>
-        <h3>Changer de fenêtre</h3>
-        <p>Le PC affiche ses fenêtres ouvertes en grand, avec un aperçu en direct. Le téléphone devient une croix directionnelle pour choisir.</p>
+        <h3 data-i18n="f.windows.t">Changer de fenêtre</h3>
+        <p data-i18n="f.windows.p">Le PC affiche ses fenêtres ouvertes en grand, avec un aperçu en direct. Le téléphone devient une croix directionnelle pour choisir.</p>
       </article>
       <article class="card">
         <div class="icon"><svg viewBox="0 0 24 24"><use href="#i-trackpad"/></svg></div>
-        <h3>Trackpad</h3>
-        <p>Un vrai pavé tactile : clic, double-clic, clic droit à deux doigts, défilement, glisser-déposer. Avec une molette en dessous.</p>
+        <h3 data-i18n="f.trackpad.t">Trackpad</h3>
+        <p data-i18n="f.trackpad.p">Un vrai pavé tactile : clic, double-clic, clic droit à deux doigts, défilement, glisser-déposer. Avec une molette en dessous.</p>
       </article>
       <article class="card">
         <div class="icon"><svg viewBox="0 0 24 24"><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/><circle cx="12" cy="12" r="5"/></svg></div>
-        <h3>Toujours prêt</h3>
-        <p>PC Remote démarre avec Windows et attend discrètement près de l'horloge. Tu sors le téléphone, c'est connecté.</p>
+        <h3 data-i18n="f.ready.t">Toujours prêt</h3>
+        <p data-i18n="f.ready.p">PC Remote démarre avec Windows et attend discrètement près de l'horloge. Tu sors le téléphone, c'est connecté.</p>
       </article>
       <article class="card">
         <div class="icon"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 0 1 14-5.3M20 12a8 8 0 0 1-14 5.3M18 3v4h-4M6 21v-4h4"/></svg></div>
-        <h3>Mises à jour automatiques</h3>
-        <p>Une nouvelle version ? Un clic et c'est installé. La plupart des nouveautés arrivent sans même toucher au téléphone.</p>
+        <h3 data-i18n="f.updates.t">Mises à jour automatiques</h3>
+        <p data-i18n="f.updates.p">Une nouvelle version ? Un clic et c'est installé. La plupart des nouveautés arrivent sans même toucher au téléphone.</p>
       </article>
       <article class="card">
         <div class="icon"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="m20 20-4.5-4.5"/></svg></div>
-        <h3>Recherche</h3>
-        <p>Cherche une vidéo, un titre ou un album sur le téléphone : il se lance sur le PC. Plus besoin de clavier.</p>
+        <h3 data-i18n="f.search.t">Recherche</h3>
+        <p data-i18n="f.search.p">Cherche une vidéo, un titre ou un album sur le téléphone : il se lance sur le PC. Plus besoin de clavier.</p>
+      </article>
+      <article class="card">
+        <div class="icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3"/></svg></div>
+        <h3 data-i18n="f.languages.t">Dans ta langue</h3>
+        <p data-i18n="f.languages.p">Français, anglais, espagnol, portugais, italien, allemand, russe, arabe, japonais et chinois : PC Remote prend la langue de ton PC, l'appli Android celle de ton téléphone.</p>
       </article>
     </div>
   </section>
 
   <section id="applis" class="section">
-    <h2>Une télécommande par appli</h2>
-    <p class="sub">Touche une tuile : l'appli passe au premier plan sur le PC (ou s'ouvre), et le téléphone prend ses couleurs.</p>
+    <h2 data-i18n="apps.title">Une télécommande par appli</h2>
+    <p class="sub" data-i18n="apps.sub">Touche une tuile : l'appli passe au premier plan sur le PC (ou s'ouvre), et le téléphone prend ses couleurs.</p>
     <div class="apps">
       <article class="app" style="--c:#ff0000">
         <img src="assets/apps/youtube.svg" alt="YouTube">
         <div>
           <h3>YouTube</h3>
-          <p>Lecture, ±5 s, vidéo suivante, plein écran, mode cinéma, sous-titres. Et la recherche de vidéos depuis le téléphone.</p>
+          <p data-i18n="apps.youtube">Lecture, ±5 s, vidéo suivante, plein écran, mode cinéma, sous-titres. Et la recherche de vidéos depuis le téléphone.</p>
         </div>
       </article>
       <article class="app" style="--c:#1ed760">
         <img src="assets/apps/spotify.svg" alt="Spotify">
         <div>
           <h3>Spotify</h3>
-          <p>Morceau en cours avec pochette, barre de progression, volume de l'appli seule, recherche de titres et d'albums.</p>
+          <p data-i18n="apps.spotify">Morceau en cours avec pochette, barre de progression, volume de l'appli seule, recherche de titres et d'albums.</p>
         </div>
       </article>
       <article class="app" style="--c:#e8e8e8">
         <img src="assets/apps/tidal.svg" alt="TIDAL">
         <div>
           <h3>TIDAL</h3>
-          <p>La même télécommande musicale : la musique continue sur le PC, même pendant un jeu.</p>
+          <p data-i18n="apps.tidal">La même télécommande musicale : la musique continue sur le PC, même pendant un jeu.</p>
         </div>
       </article>
       <article class="app" style="--c:#a238ff">
         <img src="assets/apps/deezer.svg" alt="Deezer">
         <div>
           <h3>Deezer</h3>
-          <p>Morceau en cours avec pochette, lecture, volume de l'appli et recherche : sans quitter le canapé.</p>
+          <p data-i18n="apps.deezer">Morceau en cours avec pochette, lecture, volume de l'appli et recherche : sans quitter le canapé.</p>
         </div>
       </article>
       <article class="app" style="--c:#ff8800">
         <img src="assets/apps/vlc.svg" alt="VLC">
         <div>
           <h3>VLC</h3>
-          <p>Choisis un film, un album, un dossier de photos ou un DVD en parcourant le PC depuis le téléphone. Les boutons s'adaptent à ce qui est lu : sous-titres, piste audio, vitesse, diaporama, menu du disque.</p>
+          <p data-i18n="apps.vlc">Choisis un film, un album, un dossier de photos ou un DVD en parcourant le PC depuis le téléphone. Les boutons s'adaptent à ce qui est lu : sous-titres, piste audio, vitesse, diaporama, menu du disque.</p>
         </div>
       </article>
     </div>
-    <p class="note">Une appli qui n'est pas installée sur le PC n'apparaît pas sur le téléphone.</p>
+    <p class="note" data-i18n="apps.note">Une appli qui n'est pas installée sur le PC n'apparaît pas sur le téléphone.</p>
   </section>
 
   <section id="securite" class="section security">
@@ -183,106 +201,106 @@
           <path class="shield-check" d="m21 32 8 8 15-16"/>
         </svg>
       </div>
-      <h2>Ton PC n'obéit qu'à <span class="grad">tes</span> téléphones</h2>
-      <p class="sub">Une télécommande qui peut bouger ta souris doit être fiable. PC Remote est pensé pour que personne d'autre que toi ne puisse s'en servir.</p>
+      <h2 data-i18n-html="sec.title">Ton PC n'obéit qu'à <span class="grad">tes</span> téléphones</h2>
+      <p class="sub" data-i18n="sec.sub">Une télécommande qui peut bouger ta souris doit être fiable. PC Remote est pensé pour que personne d'autre que toi ne puisse s'en servir.</p>
     </div>
     <div class="sec-grid">
       <article>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11 12 4l9 7M5 10v10h14V10"/><path d="M10 20v-5h4v5"/></svg>
         <div>
-          <h3>Rien ne sort de chez toi</h3>
-          <p>Le téléphone parle directement au PC, sur ton réseau. Aucun serveur au milieu, aucun compte, aucune donnée collectée.</p>
+          <h3 data-i18n="s.local.t">Rien ne sort de chez toi</h3>
+          <p data-i18n="s.local.p">Le téléphone parle directement au PC, sur ton réseau. Aucun serveur au milieu, aucun compte, aucune donnée collectée.</p>
         </div>
       </article>
       <article>
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="15" r="4"/><path d="m11 12 9-9M17 6l3 3M15 8l2 2"/></svg>
         <div>
-          <h3>Une clé secrète par PC</h3>
-          <p>Le QR code contient une clé tirée au hasard, impossible à deviner. Le PC la vérifie à chaque demande : sans elle, il refuse tout.</p>
+          <h3 data-i18n="s.key.t">Une clé secrète par PC</h3>
+          <p data-i18n="s.key.p">Le QR code contient une clé tirée au hasard, impossible à deviner. Le PC la vérifie à chaque demande : sans elle, il refuse tout.</p>
         </div>
       </article>
       <article>
         <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
         <div>
-          <h3>Les voisins restent dehors</h3>
-          <p>Être sur le même Wi-Fi ne suffit pas : un téléphone qui n'a pas scanné le QR code affiché sur ton écran ne peut rien faire.</p>
+          <h3 data-i18n="s.neighbors.t">Les voisins restent dehors</h3>
+          <p data-i18n="s.neighbors.p">Être sur le même Wi-Fi ne suffit pas : un téléphone qui n'a pas scanné le QR code affiché sur ton écran ne peut rien faire.</p>
         </div>
       </article>
       <article>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.3-5.7M4 4v4h4"/></svg>
         <div>
-          <h3>Révocable en un clic</h3>
-          <p>Téléphone perdu ou prêté ? <em>Nouveau code d'association</em> change la clé : tous les téléphones sont déconnectés.</p>
+          <h3 data-i18n="s.revoke.t">Révocable en un clic</h3>
+          <p data-i18n-html="s.revoke.p">Téléphone perdu ou prêté ? <em>Nouveau code d'association</em> change la clé : tous les téléphones sont déconnectés.</p>
         </div>
       </article>
       <article>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4 6v6c0 4.6 3.2 8 8 9.5 4.8-1.5 8-4.9 8-9.5V6z"/><path d="m9 12 2 2 4-4"/></svg>
         <div>
-          <h3>Mises à jour vérifiées</h3>
-          <p>Avant d'installer une nouvelle version, le PC vérifie l'empreinte du fichier. L'appli Android est signée : Android refuse une mise à jour qui ne vient pas de nous.</p>
+          <h3 data-i18n="s.updates.t">Mises à jour vérifiées</h3>
+          <p data-i18n="s.updates.p">Avant d'installer une nouvelle version, le PC vérifie l'empreinte du fichier. L'appli Android est signée : Android refuse une mise à jour qui ne vient pas de nous.</p>
         </div>
       </article>
       <article>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="m9 13 2 2 4-4"/></svg>
         <div>
-          <h3>Tes fichiers restent à leur place</h3>
-          <p>Pour choisir quoi ouvrir dans VLC, le téléphone associé parcourt le PC : il n'y voit que les dossiers, les vidéos, la musique et les images, et ne peut rien modifier ni supprimer.</p>
+          <h3 data-i18n="s.files.t">Tes fichiers restent à leur place</h3>
+          <p data-i18n="s.files.p">Pour choisir quoi ouvrir dans VLC, le téléphone associé parcourt le PC : il n'y voit que les dossiers, les vidéos, la musique et les images, et ne peut rien modifier ni supprimer.</p>
         </div>
       </article>
       <article>
         <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>
         <div>
-          <h3>VLC fermé aux autres</h3>
-          <p>PC Remote ouvre VLC avec sa commande à distance réservée au PC lui-même et protégée par un mot de passe. Les réglages de VLC ne sont pas touchés.</p>
+          <h3 data-i18n="s.vlc.t">VLC fermé aux autres</h3>
+          <p data-i18n="s.vlc.p">PC Remote ouvre VLC avec sa commande à distance réservée au PC lui-même et protégée par un mot de passe. Les réglages de VLC ne sont pas touchés.</p>
         </div>
       </article>
       <article>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 7-5 5 5 5M16 7l5 5-5 5M14 4l-4 16"/></svg>
         <div>
-          <h3>Code ouvert</h3>
-          <p>Tout le code est public sur <a href="https://github.com/stbn1699/pcRemote">GitHub</a> : chacun peut vérifier ce que fait PC Remote, et ce qu'il ne fait pas.</p>
+          <h3 data-i18n="s.open.t">Code ouvert</h3>
+          <p data-i18n-html="s.open.p">Tout le code est public sur <a href="https://github.com/stbn1699/pcRemote">GitHub</a> : chacun peut vérifier ce que fait PC Remote, et ce qu'il ne fait pas.</p>
         </div>
       </article>
     </div>
   </section>
 
   <section id="installer" class="section">
-    <h2>Prêt en deux minutes</h2>
+    <h2 data-i18n="install.title">Prêt en deux minutes</h2>
     <ol class="steps">
       <li>
         <span class="num">1</span>
-        <h3>Lance PC Remote sur le PC</h3>
-        <p>Un seul fichier, rien à installer. Windows demande l'accès au réseau : choisis <strong>réseau privé</strong>.</p>
+        <h3 data-i18n="i.pc.t">Lance PC Remote sur le PC</h3>
+        <p data-i18n-html="i.pc.p">Un seul fichier, rien à installer. Windows demande l'accès au réseau : choisis <strong>réseau privé</strong>.</p>
       </li>
       <li>
         <span class="num">2</span>
-        <h3>Installe l'appli sur le téléphone</h3>
-        <p>Ouvre le fichier <code>.apk</code> sur ton Android. La première fois, Android demande d'autoriser l'installation.</p>
+        <h3 data-i18n="i.phone.t">Installe l'appli sur le téléphone</h3>
+        <p data-i18n-html="i.phone.p">Ouvre le fichier <code>.apk</code> sur ton Android. La première fois, Android demande d'autoriser l'installation.</p>
       </li>
       <li>
         <span class="num">3</span>
-        <h3>Scanne le QR code</h3>
-        <p>Le téléphone et le PC doivent être sur la même box. Le téléphone retient le PC : c'est fait une fois pour toutes.</p>
+        <h3 data-i18n="i.scan.t">Scanne le QR code</h3>
+        <p data-i18n="i.scan.p">Le téléphone et le PC doivent être sur la même box. Le téléphone retient le PC : c'est fait une fois pour toutes.</p>
       </li>
     </ol>
   </section>
 
   <section id="telecharger" class="section download">
-    <h2>Télécharger PC Remote</h2>
-    <p class="sub">Gratuit. Les deux applis se mettent ensuite à jour toutes seules.</p>
+    <h2 data-i18n="dl.title">Télécharger PC Remote</h2>
+    <p class="sub" data-i18n="dl.sub">Gratuit. Les deux applis se mettent ensuite à jour toutes seules.</p>
     <div class="dl-grid">
       <a class="dl" href="https://github.com/stbn1699/pcRemote/releases/latest/download/PcRemote.exe">
         <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-windows"/></svg>
-        <strong>PC Windows</strong>
-        <span>PcRemote.exe · Windows 10 (version 2004) ou 11, 64 bits</span>
+        <strong data-i18n="dl.windows">PC Windows</strong>
+        <span data-i18n="dl.windowsReq">PcRemote.exe · Windows 10 (version 2004) ou 11, 64 bits</span>
       </a>
       <a class="dl" href="https://github.com/stbn1699/pcRemote/releases/latest/download/PcRemote.apk">
         <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-android"/></svg>
-        <strong>Téléphone Android</strong>
-        <span>PcRemote.apk · Android 7 ou plus récent</span>
+        <strong data-i18n="dl.android">Téléphone Android</strong>
+        <span data-i18n="dl.androidReq">PcRemote.apk · Android 7 ou plus récent</span>
       </a>
     </div>
-    <div class="smartscreen">
+    <div class="smartscreen" data-i18n-html="dl.smartscreen">
       <strong>Windows affiche « Windows a protégé votre ordinateur » ?</strong>
       C'est normal pour un programme gratuit qui n'est pas signé par un certificat payant.
       Clique sur <em>Informations complémentaires</em>, puis sur <em>Exécuter quand même</em>.
@@ -291,33 +309,33 @@
   </section>
 
   <section id="faq" class="section">
-    <h2>Questions</h2>
+    <h2 data-i18n="faq.title">Questions</h2>
     <div class="faq">
       <details>
-        <summary>Est-ce que c'est vraiment gratuit ?</summary>
-        <p>Oui. Pas d'abonnement, pas de pub, pas de compte à créer.</p>
+        <summary data-i18n="q.free.q">Est-ce que c'est vraiment gratuit ?</summary>
+        <p data-i18n="q.free.a">Oui. Pas d'abonnement, pas de pub, pas de compte à créer.</p>
       </details>
       <details>
-        <summary>Mes données passent-elles par Internet ?</summary>
-        <p>Non. Le téléphone se connecte directement au PC, sur ton réseau local. Rien ne passe par un serveur extérieur.</p>
+        <summary data-i18n="q.internet.q">Mes données passent-elles par Internet ?</summary>
+        <p data-i18n="q.internet.a">Non. Le téléphone se connecte directement au PC, sur ton réseau local. Rien ne passe par un serveur extérieur.</p>
       </details>
       <details>
-        <summary>Quelqu'un d'autre sur mon Wi-Fi peut-il piloter mon PC ?</summary>
-        <p>Non. Le QR code contient une clé secrète propre à ton PC : seuls les téléphones qui l'ont scanné peuvent s'y connecter.
+        <summary data-i18n="q.wifi.q">Quelqu'un d'autre sur mon Wi-Fi peut-il piloter mon PC ?</summary>
+        <p data-i18n="q.wifi.a">Non. Le QR code contient une clé secrète propre à ton PC : seuls les téléphones qui l'ont scanné peuvent s'y connecter.
           « Nouveau code d'association » dans la fenêtre du PC déconnecte tous les téléphones.</p>
       </details>
       <details>
-        <summary>Le téléphone ne trouve pas le PC</summary>
-        <p>Vérifie que les deux sont sur la même box (le PC peut être en câble ou en Wi-Fi), et que Windows considère le réseau comme <strong>privé</strong>.
+        <summary data-i18n="q.notfound.q">Le téléphone ne trouve pas le PC</summary>
+        <p data-i18n-html="q.notfound.a">Vérifie que les deux sont sur la même box (le PC peut être en câble ou en Wi-Fi), et que Windows considère le réseau comme <strong>privé</strong>.
           Un Wi-Fi « invité » isole souvent les appareils entre eux.</p>
       </details>
       <details>
-        <summary>Et sur iPhone ?</summary>
-        <p>Pas pour l'instant : l'appli existe seulement pour Android.</p>
+        <summary data-i18n="q.iphone.q">Et sur iPhone ?</summary>
+        <p data-i18n="q.iphone.a">Pas pour l'instant : l'appli existe seulement pour Android.</p>
       </details>
       <details>
-        <summary>Comment fermer PC Remote ?</summary>
-        <p>Fermer la fenêtre ne coupe pas la télécommande : PC Remote reste près de l'horloge. Clic droit sur son icône, puis <em>Quitter</em>.</p>
+        <summary data-i18n="q.quit.q">Comment fermer PC Remote ?</summary>
+        <p data-i18n-html="q.quit.a">Fermer la fenêtre ne coupe pas la télécommande : PC Remote reste près de l'horloge. Clic droit sur son icône, puis <em>Quitter</em>.</p>
       </details>
     </div>
   </section>
@@ -326,18 +344,18 @@
 
 <footer class="footer">
   <span>PC Remote</span>
-  <a href="https://github.com/stbn1699/pcRemote">Code source sur GitHub</a>
-  <a href="https://github.com/stbn1699/pcRemote/blob/main/CHANGELOG.md">Nouveautés</a>
-  <span class="credit">Police Josefin Slab, Santiago Orozco (SIL OFL 1.1)</span>
+  <a href="https://github.com/stbn1699/pcRemote" data-i18n="footer.source">Code source sur GitHub</a>
+  <a href="https://github.com/stbn1699/pcRemote/blob/main/CHANGELOG.md" data-i18n="footer.changelog">Nouveautés</a>
+  <span class="credit" data-i18n="footer.credit">Police Josefin Slab, Santiago Orozco (SIL OFL 1.1)</span>
 </footer>
 
 <script>
   // Affiche le numéro de la dernière version ; sans réseau, le texte par défaut reste.
-  fetch("https://api.github.com/repos/stbn1699/pcRemote/releases/latest")
+  i18n.ready.then(() => fetch("https://api.github.com/repos/stbn1699/pcRemote/releases/latest"))
     .then(r => r.ok ? r.json() : Promise.reject())
     .then(release => {
-      const date = new Date(release.published_at).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
-      document.getElementById("version").textContent = `Version ${release.tag_name.replace(/^v/, "")} · ${date}`;
+      const date = new Date(release.published_at).toLocaleDateString(document.documentElement.lang, { day: "numeric", month: "long", year: "numeric" });
+      document.getElementById("version").textContent = i18n.t("hero.versionOf", release.tag_name.replace(/^v/, ""), date);
     })
     .catch(() => {});
 </script>
