@@ -1,6 +1,9 @@
 # PC Remote
 
 Utiliser son téléphone Android comme télécommande pour son PC Windows.
+
+**Site et téléchargement : [pcremote.ebasson.fr](https://pcremote.ebasson.fr)**
+
 - **Volume** : monter / baisser le son, avec une jauge qui s'affiche à l'écran du PC.
 - **Changer de fenêtre** : le PC affiche une grille des fenêtres ouvertes (aperçus en direct) et le téléphone
   devient une croix directionnelle avec OK au centre pour choisir la fenêtre à mettre au premier plan.
@@ -106,6 +109,9 @@ src/PcRemote.Mobile/           App Android (.NET MAUI)
   Pages/RemotePage.cs          Télécommande (page fournie par le PC) + reconnexion
   Pages/UpdatePage.cs          Téléchargement et installation d'une nouvelle version
   Services/AppUpdater.cs       Vérification des mises à jour (releases GitHub)
+
+site/                          Site de présentation, publié sur pcremote.ebasson.fr (GitHub Pages,
+                               workflow .github/workflows/site.yml, à chaque push sur main qui touche site/)
 ```
 
 ## Protocole
