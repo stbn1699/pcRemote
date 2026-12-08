@@ -22,6 +22,9 @@ Utiliser son téléphone Android comme télécommande pour son PC Windows.
 ## Utilisation
 
 1. Lancer `PcRemote.exe` sur le PC. Au premier lancement, autoriser l'accès réseau sur **réseau privé**.
+   > **« Windows a protégé votre ordinateur » ?** C'est SmartScreen : il affiche ce message pour tout programme
+   > téléchargé qui n'est pas signé par un certificat payant. Cliquer sur **Informations complémentaires**,
+   > puis sur **Exécuter quand même**. Le message n'apparaît qu'une fois, et pas lors des mises à jour automatiques.
 2. Installer `PcRemote.apk` sur le téléphone (une seule fois).
 3. Téléphone sur la même box que le PC (le PC peut être en Ethernet ou en Wi-Fi) : ouvrir l'app et scanner le QR code.
 
