@@ -90,6 +90,7 @@ public partial class App : Application
             }
         foreach (var music in new Apps.MusicRemote[] { new Apps.TidalRemote(Hub), new Apps.SpotifyRemote(Hub), new Apps.DeezerRemote(Hub) })
             music.ActionDone += action => Dispatcher.BeginInvoke(() => (_osd ??= new VolumeOsd()).ShowAction(action));
+        _ = new Apps.Vlc.VlcRemote(Hub, Settings);
 
         // Jauge à l'écran quand le volume change depuis le téléphone.
         Hub.VolumeChangedByRemote += volume => Dispatcher.BeginInvoke(() => (_osd ??= new VolumeOsd()).ShowVolume(volume));

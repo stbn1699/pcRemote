@@ -43,6 +43,13 @@ public static class WindowList
         return title.ToString();
     }
 
+    /// <summary>Numéro du processus qui possède la fenêtre.</summary>
+    public static int ProcessId(IntPtr hwnd)
+    {
+        GetWindowThreadProcessId(hwnd, out var pid);
+        return (int)pid;
+    }
+
     /// <summary>Nom du programme qui possède la fenêtre (ex. "chrome"), ou null.</summary>
     public static string? ProcessName(IntPtr hwnd)
     {

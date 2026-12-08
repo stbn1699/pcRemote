@@ -76,6 +76,14 @@ public static class Ui
     public static object Search(string search, string action, string placeholder)
         => new { type = "search", search, action, placeholder };
 
+    /// <summary>
+    /// Bouton qui ouvre l'explorateur de fichiers du PC sur le téléphone (servi par /api/browse/{browse}?path=...&amp;mode=...).
+    /// Le fichier, le dossier ou le disque choisi est envoyé avec <paramref name="action"/> (valeur : son chemin).
+    /// </summary>
+    /// <param name="mode">"file" : choisir un fichier ; "folder" : choisir un dossier ; "disc" : choisir un disque.</param>
+    public static object Browse(string browse, string mode, string action, string label, string? svg = null)
+        => Clean(new() { ["type"] = "browse", ["browse"] = browse, ["mode"] = mode, ["action"] = action, ["label"] = label, ["svg"] = svg });
+
     /// <summary>Croix directionnelle avec un bouton OK au centre.</summary>
     public static object DPad(string up, string down, string left, string right, string ok)
         => new { type = "dpad", actions = new { up, down, left, right, ok } };
@@ -94,8 +102,20 @@ public static class Ui
     /// </summary>
     /// <param name="launch">Action qui ouvre l'application sur le PC (bouton affiché quand elle est fermée).</param>
     /// <param name="appName">Nom affiché pendant l'ouverture (« Ouverture de TIDAL sur le PC »), quand l'état contient launching.</param>
-    public static object NowPlaying(string bind, string? seek = null, string? launch = null, string? appName = null)
-        => Clean(new() { ["type"] = "nowplaying", ["bind"] = bind, ["seek"] = seek, ["launch"] = launch, ["app"] = appName });
+    /// <param name="compact">Sans pochette : titre et barre de lecture seulement (ex. une vidéo, qui n'a pas d'image à montrer).</param>
+    public static object NowPlaying(string bind, string? seek = null, string? launch = null, string? appName = null, bool compact = false)
+        => Clean(new()
+        {
+            ["type"] = "nowplaying", ["bind"] = bind, ["seek"] = seek, ["launch"] = launch, ["app"] = appName, ["compact"] = compact ? true : null,
+        });
+
+    /// <summary>
+    /// Écran de chargement « Ouverture de <paramref name="appName"/> sur le PC… », affiché par-dessus la télécommande
+    /// tant que la valeur d'état <paramref name="bind"/> contient launching (pour un écran sans <see cref="NowPlaying"/>).
+    /// </summary>
+    /// <param name="note">Texte sous le titre ; null : « … restera en arrière-plan ».</param>
+    public static object Launching(string bind, string appName, string? note = null)
+        => Clean(new() { ["type"] = "launching", ["bind"] = bind, ["app"] = appName, ["note"] = note });
 
     /// <summary>Texte affiché ; avec <paramref name="bind"/>, "{value}" est remplacé par la valeur d'état correspondante.</summary>
     public static object Label(string text, string? bind = null, string size = "md")

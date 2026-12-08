@@ -86,6 +86,7 @@
   button.btn.tool { min-height:96px; padding:12px 6px; gap:8px; border-radius:20px; }
   button.btn.tool svg { width:30px; height:30px; }
   button.btn.tool .cap { font-size:15px; }
+  button.btn.tool .icon { font-size:30px; }
 
   /* Zone « Applications » : tuiles carrées avec le logo de chaque appli */
   .apps { width:100%; max-width:340px; margin:4px auto 0; }
@@ -156,6 +157,24 @@
   .thumb .none { width:100%; height:100%; display:flex; align-items:center; justify-content:center; opacity:.35; }
   .thumb .none svg { width:40%; height:40%; }
   .result:has(.thumb.square) { align-items:center; }
+  .browse-title { flex:1; min-width:0; text-align:center; }
+  .bt-name { font-size:18px; font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .bt-info { font-size:13px; opacity:.55; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  #search-panel.browser .browse-pick { margin:0 0 12px; max-width:none; min-height:56px; }
+  #search-panel.browser .browse-pick[hidden] { display:none; }
+  .result.entry { align-items:center; padding:10px 8px; margin-bottom:2px; }
+  .result.entry .kind { width:44px; height:44px; flex-shrink:0; border-radius:12px; background:var(--surface);
+    display:flex; align-items:center; justify-content:center; color:var(--accent-light, var(--accent)); }
+  .result.entry .kind svg { width:24px; height:24px; }
+  .result.entry.folder .kind, .result.entry.place .kind, .result.entry.drive .kind, .result.entry.parent .kind { color:var(--text); opacity:.85; }
+  .result.entry.parent { border-bottom:1px solid rgba(255,255,255,.08); border-radius:0; margin-bottom:6px; }
+  .result.entry .meta { flex:1; padding-top:0; gap:2px; }
+  .result.entry .title { -webkit-line-clamp:2; word-break:break-word; }
+  .result.entry .go { opacity:.4; display:flex; }
+  .result.entry .go svg { width:20px; height:20px; rotate:90deg; }
+  .result.entry.disabled { opacity:.4; }
+  .label.note { font-size:14px; opacity:.6; text-align:center; max-width:340px; margin:0 auto; line-height:1.35; }
+  .label.note:empty { display:none; }
 
   /* Morceau en cours : pochette, titre, artiste, barre de progression (toucher ou glisser pour changer de position) */
   .nowplaying { width:100%; max-width:340px; margin:0 auto; display:flex; flex-direction:column; align-items:center; gap:8px; }
@@ -166,6 +185,8 @@
   .np-cover .none { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; opacity:.3; }
   .np-cover .none svg { width:38%; height:38%; }
   .np-cover .none[hidden], .np-cover img[hidden] { display:none; }
+  .nowplaying.compact .np-cover { display:none; }
+  .nowplaying.compact .np-title { font-size:19px; }
   .nowplaying.paused .np-cover { transform:scale(.93); opacity:.75; }
   .np-text { width:100%; text-align:center; min-width:0; }
   .np-title { font-size:21px; letter-spacing:.02em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
@@ -204,6 +225,7 @@
   main:has(.nowplaying) .segmented .btn { min-height:74px; }
   main:has(.nowplaying) .searchbar { min-height:48px; }
   main:has(.nowplaying) button.btn.wide { min-height:54px; }
+  main:has(.nowplaying) button.btn.tool { min-height:76px; padding:8px 4px; gap:6px; }
   main:has(.nowplaying) header, body:has(.nowplaying) header { margin-bottom:14px; }
   @media (max-height: 720px) {
     main:has(.nowplaying) .segmented .btn { min-height:62px; }
@@ -364,6 +386,20 @@
     trackpad: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="3.5" width="18" height="17" rx="3"/><path d="M3 14.5h18M12 14.5v6"/></svg>',
     music: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg>',
     volume: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/><path d="M19.5 5.5a9 9 0 0 1 0 13"/></svg>',
+    file: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M10 11.5v6l5-3z" fill="currentColor" stroke-width="1.2"/></svg>',
+    folder: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4.2l2 2.2H19a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>',
+    disc: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.5"/><path d="M7.5 9.2a5.5 5.5 0 0 1 2.6-2.6" stroke-linecap="round" opacity=".6"/></svg>',
+    drive: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="7" width="18" height="10" rx="2.5"/><circle cx="16.5" cy="12" r="1.2" fill="currentColor" stroke="none"/><path d="M6.5 12h5" stroke-linecap="round"/></svg>',
+    place: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4.2l2 2.2H19a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M12 10.3l1.1 2.2 2.4.3-1.8 1.7.5 2.4-2.2-1.2-2.2 1.2.5-2.4-1.8-1.7 2.4-.3z" fill="currentColor" stroke-width="1"/></svg>',
+    video: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M10 9v6l5-3z" fill="currentColor" stroke-width="1.2"/></svg>',
+    audio: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg>',
+    image: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2.5"/><circle cx="8.5" cy="9.5" r="1.8"/><path d="M21 16l-5-5-9 9"/></svg>',
+    playlist: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h12M4 11h12M4 16h7"/><path d="M15 14v6l5-3z" fill="currentColor" stroke-width="1.2"/></svg>',
+    open: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4.2l2 2.2H19a2 2 0 0 1 2 2V11"/><path d="M3 7v11a2 2 0 0 0 2 2h9"/><path d="M18 14v7M14.5 17.5h7"/></svg>',
+    audiotrack: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10v4M7 7v10M11 4v16M15 8v8M19 11v2"/></svg>',
+    shuffle: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4h4v4M4 20L20 4M20 16v4h-4M14.5 14.5L20 20M4 4l5 5"/></svg>',
+    repeat: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 2l3 3-3 3"/><path d="M4 11V9a4 4 0 0 1 4-4h12"/><path d="M7 22l-3-3 3-3"/><path d="M20 13v2a4 4 0 0 1-4 4H4"/></svg>',
+    menu: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>',
   };
 
   const builders = {
@@ -488,7 +524,7 @@
     },
     nowplaying(item) {
       const el = document.createElement('section');
-      el.className = 'nowplaying';
+      el.className = 'nowplaying' + (item.compact ? ' compact' : '');
       el.innerHTML = `
         <div class="np-cover"><div class="none">${icons.music}</div><img alt="" hidden></div>
         <div class="np-text"><div class="np-title"></div><div class="np-sub"></div></div>
@@ -575,11 +611,27 @@
       const timer = setInterval(() => { if (!el.isConnected) clearInterval(timer); else draw(); }, 250);
       return el;
     },
+    browse(item) {
+      const el = document.createElement('button');
+      el.className = 'btn tool';
+      el.setAttribute('aria-label', item.label || '');
+      if (icons[item.svg]) el.insertAdjacentHTML('beforeend', icons[item.svg]);
+      const s = document.createElement('span'); s.className = 'cap'; s.textContent = item.label || ''; el.append(s);
+      el.addEventListener('pointerdown', () => el.classList.add('pressed'));
+      ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => el.addEventListener(ev, () => el.classList.remove('pressed')));
+      el.addEventListener('click', () => { if (navigator.vibrate) navigator.vibrate(10); openBrowser(item); });
+      return el;
+    },
     row(item) {
       const el = document.createElement('div');
       el.className = 'row';
       el.append(...(item.items || []).map(build).filter(Boolean));
       return el;
+    },
+    launching(item) {
+      // Rien à l'écran : seulement l'écran de chargement, tant que l'état contient launching.
+      bindings.push({ bind: item.bind, update(v) { showLaunching(!!(v && v.launching), item.app, item.note); } });
+      return null;
     },
     label(item) {
       const el = document.createElement('div');
@@ -610,7 +662,7 @@
   // ---------- Ouverture d'une application sur le PC ----------
   // Écran de chargement par-dessus la télécommande tant que le PC n'a pas fini d'ouvrir l'application.
   let launchOverlay = null;
-  function showLaunching(on, app) {
+  function showLaunching(on, app, note) {
     if (!on) {
       const el = launchOverlay;
       if (!el) return;
@@ -632,8 +684,9 @@
     title.textContent = `Ouverture de ${app || 'l’application'} sur le PC…`;
     const sub = document.createElement('div');
     sub.className = 'launch-sub';
-    sub.textContent = `${app || 'L’application'} restera en arrière-plan`;
-    text.append(title, sub);
+    sub.textContent = note ?? `${app || 'L’application'} restera en arrière-plan`;
+    text.append(title);
+    if (sub.textContent) text.append(sub);
     el.append(ring, text);
     document.body.append(el);
     requestAnimationFrame(() => el.classList.add('show'));
@@ -759,6 +812,101 @@
       closeSearch();
     });
     return el;
+  }
+
+  // ---------- Explorateur de fichiers du PC (panneau plein écran) ----------
+  // Le PC liste ses dossiers (/api/browse/...) ; toucher un fichier, un disque ou « Lire ce dossier » envoie son chemin au PC.
+  function openBrowser(item) {
+    closeSearch();
+    const key = `browse:${item.browse}:${item.mode}`;
+    const panel = searchPanel = document.createElement('div');
+    panel.id = 'search-panel';
+    panel.className = 'browser';
+    panel.innerHTML = `
+      <div class="search-head">
+        <button class="search-close up" aria-label="Dossier parent">${icons.back}</button>
+        <div class="browse-title"><div class="bt-name"></div><div class="bt-info"></div></div>
+        <button class="search-close" aria-label="Fermer">${icons.close}</button>
+      </div>
+      <button class="btn wide browse-pick" hidden>${icons.play}<span class="cap">Lire ce dossier</span></button>
+      <div class="search-results"></div>`;
+    const q = (c) => panel.querySelector(c);
+    const list = q('.search-results'), up = q('.up'), pick = q('.browse-pick');
+    q('.search-close:not(.up)').addEventListener('click', closeSearch);
+    let current = null, pending = 0;
+
+    const status = (text, loading) => {
+      const box = document.createElement('div');
+      box.className = 'search-status';
+      if (loading) { const sp = document.createElement('div'); sp.className = 'spinner'; box.append(sp); }
+      box.append(text);
+      list.replaceChildren(box);
+    };
+    const choose = (path) => {
+      if (navigator.vibrate) navigator.vibrate(15);
+      send(item.action, path);
+      closeSearch();
+    };
+    const row = (e) => {
+      const el = document.createElement('button');
+      el.className = `result entry ${e.kind}` + (e.disabled ? ' disabled' : '');
+      el.disabled = !!e.disabled;
+      const ic = document.createElement('span');
+      ic.className = 'kind';
+      ic.innerHTML = e.kind === 'parent' ? icons.back : icons[e.kind] || icons.file;
+      const meta = document.createElement('span');
+      meta.className = 'meta';
+      const title = document.createElement('span'); title.className = 'title'; title.textContent = e.name;
+      meta.append(title);
+      if (e.info) { const sub = document.createElement('span'); sub.className = 'sub'; sub.textContent = e.info; meta.append(sub); }
+      el.append(ic, meta);
+      const opens = ['place', 'drive', 'folder', 'parent'].includes(e.kind);
+      if (opens && e.kind !== 'parent') el.insertAdjacentHTML('beforeend', `<span class="go">${icons.chevron}</span>`);
+      el.addEventListener('pointerdown', () => el.classList.add('pressed'));
+      ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => el.addEventListener(ev, () => el.classList.remove('pressed')));
+      el.addEventListener('click', () => opens ? load(e.path) : choose(e.path));
+      return el;
+    };
+
+    async function load(path, fallback) {
+      const id = ++pending;
+      status('Chargement…', true);
+      try {
+        const res = await fetch(`/api/browse/${encodeURIComponent(item.browse)}?path=${encodeURIComponent(path)}&mode=${encodeURIComponent(item.mode)}&t=${encodeURIComponent(token)}`);
+        if (!res.ok) {
+          let detail = null;
+          try { detail = (await res.json()).detail; } catch { }
+          throw new Error(detail || res.status);
+        }
+        const r = await res.json();
+        if (id !== pending) return;
+        current = r;
+        try { localStorage.setItem(key, r.path); } catch { }
+        q('.bt-name').textContent = r.title;
+        q('.bt-info').textContent = r.info || '';
+        up.style.visibility = r.parent == null ? 'hidden' : 'visible';
+        pick.hidden = !(item.mode === 'folder' && r.path);
+        const rows = r.entries.map(row);
+        if (!rows.length) status(item.mode === 'folder' ? 'Aucun sous-dossier.' : item.mode === 'disc' ? 'Aucun lecteur de disque.' : 'Aucun fichier lisible ici.');
+        if (r.parent != null) {
+          const back = row({ kind: 'parent', name: 'Dossier précédent', path: r.parent });
+          if (rows.length) list.replaceChildren(back, ...rows); else list.prepend(back);
+        } else if (rows.length) list.replaceChildren(...rows);
+        list.scrollTop = 0;
+      } catch (err) {
+        if (id !== pending) return;
+        if (fallback) { load('', false); return; } // dossier mémorisé disparu : on repart de la racine
+        status(err && typeof err.message === 'string' && err.message.length > 12 ? err.message : 'Ce dossier n’a pas pu être ouvert.');
+      }
+    }
+    up.addEventListener('click', () => { if (current && current.parent != null) load(current.parent); });
+    pick.addEventListener('click', () => { if (current && current.path) choose(current.path); });
+
+    let start = '';
+    try { start = localStorage.getItem(key) || ''; } catch { }
+    load(start, !!start);
+    document.body.append(panel);
+    requestAnimationFrame(() => panel.classList.add('open'));
   }
 
   // ---------- Trackpad ----------

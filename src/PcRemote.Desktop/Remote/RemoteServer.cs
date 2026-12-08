@@ -48,6 +48,21 @@ public sealed class RemoteServer(AppSettings settings, RemoteHub hub) : IAsyncDi
             }
         });
 
+        // Explorateur de fichiers du PC (ex. choisir une vidéo à ouvrir dans VLC). Réservé aux téléphones associés.
+        app.MapGet("/api/browse/{name}", async (string name, HttpContext ctx) =>
+        {
+            if (!settings.IsValidToken(ctx.Request.Query["t"])) return Results.StatusCode(401);
+            if (hub.GetBrowse(name) is not { } browse) return Results.NotFound();
+            var path = ctx.Request.Query["path"].ToString();
+            var mode = ctx.Request.Query["mode"].ToString() is "folder" or "disc" ? ctx.Request.Query["mode"].ToString() : "file";
+            if (path.Length > 1000) return Results.BadRequest();
+            // Un dossier réseau ou un disque lent ne doit pas bloquer le serveur.
+            var listing = Task.Run(() => browse(path, mode));
+            if (await Task.WhenAny(listing, Task.Delay(TimeSpan.FromSeconds(8), ctx.RequestAborted)) != listing)
+                return Results.Problem("Ce dossier met trop de temps à répondre.", statusCode: 504);
+            return Results.Json(await listing);
+        });
+
         // Image fournie par le PC (ex. pochette du morceau en cours). Réservée aux téléphones associés.
         app.MapGet("/api/image/{name}", (string name, HttpContext ctx) =>
         {

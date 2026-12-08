@@ -39,6 +39,9 @@ public static class AppCatalog
         new(DeezerRemote.App, "Morceau en cours avec pochette, lecture, volume et recherche — Deezer reste en arrière-plan", "#A238FF",
             "F1 M18 37.3A2.03 7.43 0 1 0 22.06 37.3A2.03 7.43 0 1 0 18 37.3ZM22.83 38.95A3.3 16.63 0 1 0 29.43 38.95A3.3 16.63 0 1 0 22.83 38.95ZM28.29 41.75A4.44 23.49 0 1 0 37.17 41.75A4.44 23.49 0 1 0 28.29 41.75ZM36.79 47.78A4.32 25.65 0 1 0 45.43 47.78A4.32 25.65 0 1 0 36.79 47.78ZM44.03 56.35A5.97 25.4 0 1 0 55.97 56.35A5.97 25.4 0 1 0 44.03 56.35ZM54.57 47.78A4.32 25.65 0 1 0 63.21 47.78A4.32 25.65 0 1 0 54.57 47.78ZM62.83 41.75A4.44 23.49 0 1 0 71.71 41.75A4.44 23.49 0 1 0 62.83 41.75ZM70.57 38.95A3.3 16.63 0 1 0 77.17 38.95A3.3 16.63 0 1 0 70.57 38.95ZM77.94 37.3A2.03 7.43 0 1 0 82 37.3A2.03 7.43 0 1 0 77.94 37.3Z",
             DeezerRemote.IsInstalled, "https://www.deezer.com/fr/download"),
+        new(Vlc.VlcRemote.App, "Ouvre un fichier, un dossier ou un disque depuis le téléphone ; les boutons s'adaptent à la vidéo, la musique ou les images", "#FF8800",
+            "M45 18H55L58.6 30H41.4ZM39 38H61L64.6 50H35.4ZM33 58H67L70.6 70H29.4ZM22 73H78V79A3 3 0 0 1 75 82H25A3 3 0 0 1 22 79Z",
+            Vlc.VlcClient.IsInstalled, "https://www.videolan.org/vlc/"),
     ];
 
     public static AppInfo? Find(string id) => All.FirstOrDefault(a => a.App.Id == id);

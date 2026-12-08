@@ -50,6 +50,13 @@ public sealed class RemoteHub
     /// <summary>Recherche proposée au téléphone (ex. "youtube") : servie par /api/search/{name}?q=...</summary>
     public void RegisterSearch(string name, Func<string, CancellationToken, Task<object>> search) => _searches[name] = search;
 
+    private readonly ConcurrentDictionary<string, Func<string?, string, object>> _browsers = new();
+
+    /// <summary>Explorateur de fichiers proposé au téléphone (ex. "vlc") : servi par /api/browse/{name}?path=...&amp;mode=...</summary>
+    public void RegisterBrowse(string name, Func<string?, string, object> browse) => _browsers[name] = browse;
+
+    public Func<string?, string, object>? GetBrowse(string name) => _browsers.GetValueOrDefault(name);
+
     /// <summary>
     /// Message envoyé en continu par le téléphone (ex. "mouse" pour les mouvements du trackpad) : traité tel quel,
     /// sans renvoyer l'état aux téléphones à chaque message.

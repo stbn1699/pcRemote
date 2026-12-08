@@ -101,7 +101,7 @@ Idée : une recherche commune par TMDB (gratuit avec clé) pour savoir sur quell
 
 | État | Appli | Pilotage | Notes |
 | --- | --- | --- | --- |
-| ⬜ | VLC | M, A | Interface HTTP intégrée : piste audio, sous-titres, vitesse, liste de lecture |
+| ✅ | VLC | M, A | Interface HTTP intégrée (instance lancée par PC Remote) ; explorateur fichier / dossier / disque sur le téléphone, écran vidéo, audio, image ou DVD selon ce qui est lu |
 | ⬜ | MPC-HC / MPC-BE | M, A | Interface web intégrée |
 | ⬜ | mpv | A | |
 | ⬜ | PotPlayer | M, C | |
