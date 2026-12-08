@@ -69,7 +69,7 @@ public static class Updater
     /// </summary>
     public static async Task InstallAsync(ReleaseInfo release, IProgress<double>? progress, CancellationToken ct = default)
     {
-        if (release.ExeUrl is null) throw new InvalidOperationException("Cette release ne contient pas PcRemote.exe.");
+        if (release.ExeUrl is null) throw new InvalidOperationException(L.T("update.noExe"));
 
         // Téléchargé à côté de l'exe actuel (même disque, pour pouvoir le déplacer instantanément).
         using (var response = await Http.GetAsync(release.ExeUrl, HttpCompletionOption.ResponseHeadersRead, ct))
@@ -97,7 +97,7 @@ public static class Updater
             {
                 file.Close();
                 File.Delete(NewExePath);
-                throw new InvalidDataException("Le fichier téléchargé est corrompu. Réessaie plus tard.");
+                throw new InvalidDataException(L.T("update.corrupt"));
             }
         }
 

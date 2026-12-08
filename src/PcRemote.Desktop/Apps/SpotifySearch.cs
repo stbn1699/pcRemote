@@ -30,7 +30,7 @@ public static partial class SpotifySearch
             {
                 if (Str(t, "id") is not { } id) continue;
                 var album = t.TryGetProperty("album", out var a) ? a : default;
-                var info = string.Join(" · ", new[] { "Titre", album.ValueKind == JsonValueKind.Object ? Str(album, "name") : null }.Where(s => !string.IsNullOrEmpty(s)));
+                var info = string.Join(" · ", new[] { L.T("search.track"), album.ValueKind == JsonValueKind.Object ? Str(album, "name") : null }.Where(s => !string.IsNullOrEmpty(s)));
                 results.Add(new MusicResult($"track:{id}", Str(t, "name") ?? "", Artists(t), Duration(t), info,
                     album.ValueKind == JsonValueKind.Object ? Cover(album) : null));
             }
@@ -38,9 +38,9 @@ public static partial class SpotifySearch
             foreach (var a in Items(albums.RootElement, "albums"))
             {
                 if (Str(a, "id") is not { } id) continue;
-                var kind = Str(a, "album_type") switch { "single" => "Single", "compilation" => "Compilation", _ => "Album" };
+                var kind = Str(a, "album_type") switch { "single" => L.T("search.single"), "compilation" => L.T("search.compilation"), _ => L.T("search.album") };
                 var year = Str(a, "release_date") is { Length: >= 4 } date ? date[..4] : null;
-                var count = a.TryGetProperty("total_tracks", out var n) && n.TryGetInt32(out var c) ? $"{c} titre{(c > 1 ? "s" : "")}" : null;
+                var count = a.TryGetProperty("total_tracks", out var n) && n.TryGetInt32(out var c) ? L.T(c == 1 ? "search.tracks.one" : "search.tracks.many", c) : null;
                 results.Add(new MusicResult($"album:{id}", Str(a, "name") ?? "", Artists(a), null,
                     string.Join(" · ", new[] { kind, year, count }.Where(s => s is not null)), Cover(a)));
             }
@@ -55,9 +55,9 @@ public static partial class SpotifySearch
         using var request = new HttpRequestMessage(HttpMethod.Get, $"https://api.spotify.com/v1/{path}");
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
         using var response = await Http.SendAsync(request, ct);
-        if (response.StatusCode == System.Net.HttpStatusCode.Unauthorized) { Key.Forget(); throw new SearchUnavailableException("Spotify a refusé la recherche. Réessaie dans un instant."); }
-        if (response.StatusCode == System.Net.HttpStatusCode.Forbidden) throw new SearchUnavailableException("Spotify refuse la recherche à cette clé. Vérifie l’application sur developer.spotify.com.");
-        if ((int)response.StatusCode == 429) throw new SearchUnavailableException("Trop de recherches d’un coup : réessaie dans quelques secondes.");
+        if (response.StatusCode == System.Net.HttpStatusCode.Unauthorized) { Key.Forget(); throw new SearchUnavailableException(L.T("search.refusedRetry", "Spotify")); }
+        if (response.StatusCode == System.Net.HttpStatusCode.Forbidden) throw new SearchUnavailableException(L.T("search.spotifyForbidden"));
+        if ((int)response.StatusCode == 429) throw new SearchUnavailableException(L.T("search.tooMany"));
         response.EnsureSuccessStatusCode();
         return JsonDocument.Parse(await response.Content.ReadAsStringAsync(ct));
     }

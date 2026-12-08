@@ -30,7 +30,7 @@ public static partial class DeezerSearch
         {
             if (Id(t) is not { } id || Str(t, "type") is not (null or "track")) continue;
             var album = t.TryGetProperty("album", out var a) && a.ValueKind == JsonValueKind.Object ? a : default;
-            var info = string.Join(" · ", new[] { "Titre", album.ValueKind == JsonValueKind.Object ? Str(album, "title") : null }.Where(s => !string.IsNullOrEmpty(s)));
+            var info = string.Join(" · ", new[] { L.T("search.track"), album.ValueKind == JsonValueKind.Object ? Str(album, "title") : null }.Where(s => !string.IsNullOrEmpty(s)));
             if (Str(t, "title") is { Length: > 0 } plain) Titles[$"track:{id}"] = plain;
             results.Add(new MusicResult($"track:{id}", TitleWithVersion(t), ArtistName(t), Duration(t), info,
                 album.ValueKind == JsonValueKind.Object ? Cover(album) : null));
@@ -38,8 +38,8 @@ public static partial class DeezerSearch
         foreach (var a in Items(albums.RootElement))
         {
             if (Id(a) is not { } id) continue;
-            var kind = Str(a, "record_type") switch { "single" => "Single", "ep" => "EP", "compile" => "Compilation", _ => "Album" };
-            var count = a.TryGetProperty("nb_tracks", out var n) && n.TryGetInt32(out var c) ? $"{c} titre{(c > 1 ? "s" : "")}" : null;
+            var kind = Str(a, "record_type") switch { "single" => L.T("search.single"), "ep" => "EP", "compile" => L.T("search.compilation"), _ => L.T("search.album") };
+            var count = a.TryGetProperty("nb_tracks", out var n) && n.TryGetInt32(out var c) ? L.T(c == 1 ? "search.tracks.one" : "search.tracks.many", c) : null;
             results.Add(new MusicResult($"album:{id}", Str(a, "title") ?? "", ArtistName(a), null,
                 string.Join(" · ", new[] { kind, count }.Where(s => s is not null)), Cover(a)));
         }
@@ -53,7 +53,7 @@ public static partial class DeezerSearch
     private static async Task<JsonDocument> GetAsync(string url, CancellationToken ct)
     {
         using var response = await Http.GetAsync(url, ct);
-        if ((int)response.StatusCode == 429) throw new SearchUnavailableException("Trop de recherches d’un coup : réessaie dans quelques secondes.");
+        if ((int)response.StatusCode == 429) throw new SearchUnavailableException(L.T("search.tooMany"));
         response.EnsureSuccessStatusCode();
         var doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync(ct));
         if (doc.RootElement.ValueKind == JsonValueKind.Object && doc.RootElement.TryGetProperty("error", out var error))
@@ -61,8 +61,8 @@ public static partial class DeezerSearch
             var code = error.TryGetProperty("code", out var c) && c.TryGetInt32(out var v) ? v : 0;
             doc.Dispose();
             throw new SearchUnavailableException(code == 4
-                ? "Trop de recherches d’un coup : réessaie dans quelques secondes."
-                : "Deezer n’a pas accepté la recherche.");
+                ? L.T("search.tooMany")
+                : L.T("search.notAccepted", "Deezer"));
         }
         return doc;
     }

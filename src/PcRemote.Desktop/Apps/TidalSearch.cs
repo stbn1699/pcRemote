@@ -47,7 +47,7 @@ public static partial class TidalSearch
                 ?? await GetAsync($"{Api}/searchResults/{q}?countryCode={country}&explicitFilter=INCLUDE&include={include}", token, ct);
             if (json is not null) break;
         }
-        if (json is null) throw new SearchUnavailableException("TIDAL n’a pas accepté la recherche.");
+        if (json is null) throw new SearchUnavailableException(L.T("search.notAccepted", "TIDAL"));
 
         using var doc = JsonDocument.Parse(json);
         var root = doc.RootElement;
@@ -63,16 +63,16 @@ public static partial class TidalSearch
         {
             var album = Related(track, "albums", included).FirstOrDefault();
             var artists = Artists(track, included);
-            var info = string.Join(" · ", new[] { "Titre", album.ValueKind == JsonValueKind.Object ? Attr(album, "title") : null }.Where(s => !string.IsNullOrEmpty(s)));
+            var info = string.Join(" · ", new[] { L.T("search.track"), album.ValueKind == JsonValueKind.Object ? Attr(album, "title") : null }.Where(s => !string.IsNullOrEmpty(s)));
             results.Add(new MusicResult($"track:{Str(track, "id")}", TitleWithVersion(track), artists, Duration(Attr(track, "duration")), info,
                 album.ValueKind == JsonValueKind.Object ? Cover(album, included) : null));
         }
         foreach (var album in Related(data, "albums", included).Take(MaxAlbums))
         {
             var year = Attr(album, "releaseDate") is { Length: >= 4 } date ? date[..4] : null;
-            var kind = Attr(album, "albumType") switch { "EP" => "EP", "SINGLE" => "Single", _ => "Album" };
+            var kind = Attr(album, "albumType") switch { "EP" => "EP", "SINGLE" => L.T("search.single"), _ => L.T("search.album") };
             var count = album.TryGetProperty("attributes", out var a) && a.TryGetProperty("numberOfItems", out var n) && n.TryGetInt32(out var c)
-                ? $"{c} titre{(c > 1 ? "s" : "")}" : null;
+                ? L.T(c == 1 ? "search.tracks.one" : "search.tracks.many", c) : null;
             results.Add(new MusicResult($"album:{Str(album, "id")}", TitleWithVersion(album), Artists(album, included), null,
                 string.Join(" · ", new[] { kind, year, count }.Where(s => s is not null)), Cover(album, included)));
         }
@@ -92,8 +92,8 @@ public static partial class TidalSearch
         request.Headers.Accept.ParseAdd("application/vnd.api+json");
         using var response = await Http.SendAsync(request, ct);
         if (response.StatusCode is System.Net.HttpStatusCode.NotFound or System.Net.HttpStatusCode.BadRequest) return null;
-        if (response.StatusCode == System.Net.HttpStatusCode.Unauthorized) { Key.Forget(); throw new SearchUnavailableException("TIDAL a refusé la recherche. Réessaie dans un instant."); }
-        if ((int)response.StatusCode == 429) throw new SearchUnavailableException("Trop de recherches d’un coup : réessaie dans quelques secondes.");
+        if (response.StatusCode == System.Net.HttpStatusCode.Unauthorized) { Key.Forget(); throw new SearchUnavailableException(L.T("search.refusedRetry", "TIDAL")); }
+        if ((int)response.StatusCode == 429) throw new SearchUnavailableException(L.T("search.tooMany"));
         response.EnsureSuccessStatusCode();
         return await response.Content.ReadAsStringAsync(ct);
     }

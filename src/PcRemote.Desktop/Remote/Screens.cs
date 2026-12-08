@@ -18,7 +18,7 @@ public static class Screens
     private static object[] Home_Apps()
     {
         var tiles = AllApps.Where(IsVisible).Select(a => a.Tile()).ToArray();
-        return tiles.Length == 0 ? [] : [Ui.Apps("Applications", tiles)];
+        return tiles.Length == 0 ? [] : [Ui.Apps(L.T("remote.apps"), tiles)];
     }
 
     /// <summary>Écran principal.</summary>
@@ -27,27 +27,27 @@ public static class Screens
         title: "PC Remote",
         theme: Theme(),
         [
-            Ui.Group("Volume", icon: "volume",
-                Ui.Button("volume.down", "Baisser le volume", icon: "−", repeat: true),
-                Ui.Button("volume.up", "Monter le volume", icon: "+", repeat: true)),
-            Ui.Button("windows.open", "Changer de fenêtre", svg: "windows", style: "wide"),
-            Ui.Button("trackpad.open", "Trackpad", svg: "trackpad", style: "wide"),
+            Ui.Group(L.T("remote.volume"), icon: "volume",
+                Ui.Button("volume.down", L.T("remote.volumeDown"), icon: "−", repeat: true),
+                Ui.Button("volume.up", L.T("remote.volumeUp"), icon: "+", repeat: true)),
+            Ui.Button("windows.open", L.T("remote.windows"), svg: "windows", style: "wide"),
+            Ui.Button("trackpad.open", L.T("remote.trackpad"), svg: "trackpad", style: "wide"),
             .. Home_Apps(),
         ]);
 
     /// <summary>Choix d'une fenêtre : la grille est affichée sur le PC, le téléphone sert de croix directionnelle.</summary>
     public static object WindowPicker() => Ui.Screen(
         id: "window-picker",
-        title: "Choisir une fenêtre",
+        title: L.T("picker.title"),
         theme: Theme(),
         Ui.DPad(up: "picker.up", down: "picker.down", left: "picker.left", right: "picker.right", ok: "picker.ok"),
-        Ui.Button("picker.cancel", "Annuler", svg: "close", style: "wide"));
+        Ui.Button("picker.cancel", L.T("remote.cancel"), svg: "close", style: "wide"));
 
     /// <summary>Trackpad : grande zone tactile pour piloter la souris, avec les boutons de la souris en dessous.</summary>
     public static object Trackpad() => Ui.Screen(
         id: "trackpad",
-        title: "Trackpad",
+        title: L.T("remote.trackpad"),
         theme: Theme(),
         Ui.Trackpad(),
-        Ui.Button("home", "Retour", svg: "back", style: "wide"));
+        Ui.Button("home", L.T("remote.back"), svg: "back", style: "wide"));
 }

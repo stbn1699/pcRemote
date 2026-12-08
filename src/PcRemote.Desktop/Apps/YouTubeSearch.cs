@@ -21,7 +21,9 @@ public static partial class YouTubeSearch
 
     public static async Task<IReadOnlyList<VideoResult>> SearchAsync(string query, CancellationToken ct)
     {
-        var url = $"https://www.youtube.com/results?search_query={Uri.EscapeDataString(query)}&hl=fr&gl=FR";
+        // Résultats dans la langue de l'application (durées, vues, « il y a... »), pour le pays de Windows.
+        var region = System.Globalization.RegionInfo.CurrentRegion.TwoLetterISORegionName;
+        var url = $"https://www.youtube.com/results?search_query={Uri.EscapeDataString(query)}&hl={(L.Language == "zh" ? "zh-CN" : L.Language)}" + (region.Length == 2 ? $"&gl={region}" : "");
         var html = await Http.GetStringAsync(url, ct);
 
         var match = InitialData().Match(html);
@@ -50,9 +52,12 @@ public static partial class YouTubeSearch
         var duration = Text(v, "lengthText");
         var live = duration is null && v.TryGetProperty("badges", out _);
         var views = Text(v, "shortViewCountText") ?? Text(v, "viewCountText");
-        if (views is not null && !live && !views.Contains("vue", StringComparison.OrdinalIgnoreCase)) views += " vues"; // "120 M" → "120 M vues"
         var published = Text(v, "publishedTimeText");
-        if (published is not null) published = ShortAgo().Replace(published, m => m.Groups[1].Value + (m.Groups[2].Value == "a" ? " ans" : " mois"));
+        if (L.Language == "fr")
+        {
+            if (views is not null && !live && !views.Contains("vue", StringComparison.OrdinalIgnoreCase)) views += " vues"; // "120 M" → "120 M vues"
+            if (published is not null) published = ShortAgo().Replace(published, m => m.Groups[1].Value + (m.Groups[2].Value == "a" ? " ans" : " mois"));
+        }
         var info = string.Join(" · ", new[] { views, published }.Where(s => !string.IsNullOrWhiteSpace(s)));
 
         return new VideoResult(id, title, Text(v, "ownerText"), duration, info.Length > 0 ? info : null, live,
@@ -103,7 +108,7 @@ public static partial class YouTubeSearch
     {
         var client = new HttpClient { Timeout = TimeSpan.FromSeconds(10) };
         client.DefaultRequestHeaders.UserAgent.ParseAdd("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36");
-        client.DefaultRequestHeaders.AcceptLanguage.ParseAdd("fr-FR,fr;q=0.9");
+        client.DefaultRequestHeaders.AcceptLanguage.ParseAdd(L.Language);
         client.DefaultRequestHeaders.Add("Cookie", "SOCS=CAI; CONSENT=YES+1"); // évite la page « Avant d'accéder à YouTube »
         return client;
     }

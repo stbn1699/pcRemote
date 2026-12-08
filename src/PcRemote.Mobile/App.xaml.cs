@@ -35,13 +35,13 @@ public partial class App : Application
 		if (release is null)
 		{
 			if (!silentIfUpToDate)
-				await page.DisplayAlertAsync("PC Remote", $"L'app est à jour (version {AppUpdater.CurrentVersion}).", "OK");
+				await page.DisplayAlertAsync("PC Remote", L.T("upToDate", AppUpdater.CurrentVersion), "OK");
 			return;
 		}
 
-		var accept = await page.DisplayAlertAsync("Mise à jour disponible",
-			$"PC Remote {release.Version} est disponible (tu as la {AppUpdater.CurrentVersion}). L'installer maintenant ?",
-			"Mettre à jour", "Plus tard");
+		var accept = await page.DisplayAlertAsync(L.T("updateTitle"),
+			L.T("updateText", release.Version, AppUpdater.CurrentVersion),
+			L.T("update"), L.T("later"));
 		if (accept) await page.Navigation.PushModalAsync(new UpdatePage(release));
 	}
 }

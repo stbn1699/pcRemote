@@ -71,8 +71,8 @@ public static class MediaBrowser
 
         var parent = Directory.GetParent(dir)?.FullName ?? "";
         var title = System.IO.Path.GetFileName(dir.TrimEnd('\\')) is { Length: > 0 } name ? name : DriveTitle(dir);
-        var info = string.Join(" · ", new[] { Count(media, "média", "médias"), Count(folders, "dossier", "dossiers") }.Where(s => s is not null));
-        return new BrowseResult(dir, title, parent, info.Length > 0 ? info : "Aucun média", entries);
+        var info = string.Join(" · ", new[] { Count(media, "browse.media"), Count(folders, "browse.folders") }.Where(s => s is not null));
+        return new BrowseResult(dir, title, parent, info.Length > 0 ? info : L.T("browse.noMedia"), entries);
     }
 
     /// <summary>Dossier demandé par le téléphone, vérifié : chemin complet sur un lecteur du PC (pas d'adresse réseau \\serveur).</summary>
@@ -108,19 +108,19 @@ public static class MediaBrowser
             if (mode == "disc") continue;
             string info = drive.DriveType switch
             {
-                DriveType.Fixed => "Disque local",
-                DriveType.Removable => "Clé USB ou carte mémoire",
-                DriveType.Network => "Lecteur réseau",
-                _ => "Lecteur",
+                DriveType.Fixed => L.T("browse.localDisk"),
+                DriveType.Removable => L.T("browse.removable"),
+                DriveType.Network => L.T("browse.networkDrive"),
+                _ => L.T("browse.drive"),
             };
             string? label = null;
             if (drive.DriveType != DriveType.Network) // un lecteur réseau peut mettre longtemps à répondre
-                try { if (drive.IsReady) { label = drive.VolumeLabel; info += $" · {Gigabytes(drive.AvailableFreeSpace)} libres"; } else continue; }
+                try { if (drive.IsReady) { label = drive.VolumeLabel; info += " · " + L.T("browse.free", Gigabytes(drive.AvailableFreeSpace)); } else continue; }
                 catch { continue; }
             entries.Add(new BrowseEntry(string.IsNullOrWhiteSpace(label) ? root.TrimEnd('\\') : $"{label} ({root.TrimEnd('\\')})", root, "drive", info));
         }
-        var title = mode == "disc" ? "Disques" : mode == "folder" ? "Choisir un dossier" : "Choisir un fichier";
-        var none = mode == "disc" && entries.Count == 0 ? "Aucun lecteur de CD, DVD ou Blu-ray sur ce PC" : null;
+        var title = L.T(mode == "disc" ? "browse.discs" : mode == "folder" ? "browse.chooseFolder" : "browse.chooseFile");
+        var none = mode == "disc" && entries.Count == 0 ? L.T("browse.noDiscDrive") : null;
         return new BrowseResult("", title, null, none, entries);
     }
 
@@ -131,17 +131,17 @@ public static class MediaBrowser
         var name = root.TrimEnd('\\');
         try
         {
-            if (!drive.IsReady) return new BrowseEntry($"Lecteur {name}", root, "disc", "Aucun disque", Disabled: true);
-            var label = string.IsNullOrWhiteSpace(drive.VolumeLabel) ? $"Disque {name}" : $"{drive.VolumeLabel} ({name})";
+            if (!drive.IsReady) return new BrowseEntry(L.T("browse.driveNamed", name), root, "disc", L.T("browse.noDisc"), Disabled: true);
+            var label = string.IsNullOrWhiteSpace(drive.VolumeLabel) ? L.T("browse.discNamed", name) : $"{drive.VolumeLabel} ({name})";
             return new BrowseEntry(label, root, "disc", DiscType(root) switch
             {
-                "dvd" => "DVD vidéo",
+                "dvd" => L.T("browse.dvd"),
                 "bluray" => "Blu-ray",
-                "cdda" => "CD audio",
-                _ => "Disque de données",
+                "cdda" => L.T("browse.audioCd"),
+                _ => L.T("browse.dataDisc"),
             });
         }
-        catch { return new BrowseEntry($"Lecteur {name}", root, "disc", "Illisible", Disabled: true); }
+        catch { return new BrowseEntry(L.T("browse.driveNamed", name), root, "disc", L.T("browse.unreadable"), Disabled: true); }
     }
 
     /// <summary>
@@ -177,26 +177,28 @@ public static class MediaBrowser
 
     private static IEnumerable<(string, string?)> Places() =>
     [
-        ("Vidéos", Environment.GetFolderPath(Environment.SpecialFolder.MyVideos)),
-        ("Musique", Environment.GetFolderPath(Environment.SpecialFolder.MyMusic)),
-        ("Images", Environment.GetFolderPath(Environment.SpecialFolder.MyPictures)),
-        ("Téléchargements", KnownFolder(new Guid("374DE290-123F-4565-9164-39C4925E467B"))),
-        ("Bureau", Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory)),
-        ("Documents", Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments)),
+        (L.T("browse.videos"), Environment.GetFolderPath(Environment.SpecialFolder.MyVideos)),
+        (L.T("browse.music"), Environment.GetFolderPath(Environment.SpecialFolder.MyMusic)),
+        (L.T("browse.pictures"), Environment.GetFolderPath(Environment.SpecialFolder.MyPictures)),
+        (L.T("browse.downloads"), KnownFolder(new Guid("374DE290-123F-4565-9164-39C4925E467B"))),
+        (L.T("browse.desktop"), Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory)),
+        (L.T("browse.documents"), Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments)),
     ];
 
-    private static string DriveTitle(string root) => $"Lecteur {root.TrimEnd('\\')}";
+    private static string DriveTitle(string root) => L.T("browse.driveNamed", root.TrimEnd('\\'));
 
-    private static string? Count(int n, string one, string many) => n == 0 ? null : $"{n} {(n > 1 ? many : one)}";
+    /// <summary>« 1 dossier », « 3 dossiers » : clés <paramref name="key"/>.one et <paramref name="key"/>.many.</summary>
+    private static string? Count(int n, string key) => n == 0 ? null : L.T(n == 1 ? key + ".one" : key + ".many", n);
 
-    private static string Gigabytes(long bytes) => bytes >= 1L << 40 ? $"{bytes / (double)(1L << 40):0.#} To" : $"{bytes / (double)(1L << 30):0} Go";
+    private static string Gigabytes(long bytes) =>
+        bytes >= 1L << 40 ? L.T("unit.tb", (bytes / (double)(1L << 40)).ToString("0.#")) : L.T("unit.gb", (bytes / (double)(1L << 30)).ToString("0"));
 
     private static string? Size(string file)
     {
         try
         {
             var bytes = new FileInfo(file).Length;
-            return bytes >= 1L << 30 ? $"{bytes / (double)(1L << 30):0.0} Go" : bytes >= 1L << 20 ? $"{bytes / (double)(1L << 20):0} Mo" : $"{Math.Max(1, bytes >> 10)} Ko";
+            return bytes >= 1L << 30 ? L.T("unit.gb", (bytes / (double)(1L << 30)).ToString("0.0")) : bytes >= 1L << 20 ? L.T("unit.mb", (bytes / (double)(1L << 20)).ToString("0")) : L.T("unit.kb", Math.Max(1, bytes >> 10));
         }
         catch { return null; }
     }

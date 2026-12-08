@@ -21,14 +21,12 @@ public sealed class ClientCredentials(string service, string tokenUrl)
     /// <summary>Clé enregistrée (relue à chaque recherche).</summary>
     public Func<(string? ClientId, string? ClientSecret)> Read { get; set; } = () => (null, null);
 
-    private string Where => $"dans PC Remote sur le PC : Applications › {service}";
-
     /// <summary>Accès en cours, renouvelé quand il expire.</summary>
     public async Task<string> TokenAsync(CancellationToken ct)
     {
         var (clientId, clientSecret) = Read();
         if (string.IsNullOrWhiteSpace(clientId) || string.IsNullOrWhiteSpace(clientSecret))
-            throw new SearchUnavailableException($"Pour chercher sur {service}, renseigne la clé {service} {Where}.");
+            throw new SearchUnavailableException(L.T("search.noKey", service));
 
         await _gate.WaitAsync(ct);
         try
@@ -58,12 +56,12 @@ public sealed class ClientCredentials(string service, string tokenUrl)
             Convert.ToBase64String(Encoding.UTF8.GetBytes($"{clientId.Trim()}:{clientSecret.Trim()}")));
         using var response = await Http.SendAsync(request, ct);
         if (response.StatusCode is System.Net.HttpStatusCode.Unauthorized or System.Net.HttpStatusCode.BadRequest or System.Net.HttpStatusCode.Forbidden)
-            throw new SearchUnavailableException($"La clé {service} est refusée. Vérifie le Client ID et le Client Secret {Where}.");
+            throw new SearchUnavailableException(L.T("search.keyRefused", service));
         response.EnsureSuccessStatusCode();
 
         using var doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync(ct));
         var token = doc.RootElement.TryGetProperty("access_token", out var t) ? t.GetString() : null;
-        if (string.IsNullOrEmpty(token)) throw new SearchUnavailableException($"{service} n’a pas donné d’accès à la recherche.");
+        if (string.IsNullOrEmpty(token)) throw new SearchUnavailableException(L.T("search.noAccess", service));
         var expiresIn = doc.RootElement.TryGetProperty("expires_in", out var e) && e.TryGetInt32(out var s) ? s : 3600;
         return (token, DateTimeOffset.UtcNow.AddSeconds(Math.Max(60, expiresIn - 60)));
     }

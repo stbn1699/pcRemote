@@ -21,12 +21,12 @@ public sealed class UpdatePage : ContentPage
 		BackgroundColor = Theme.Bg;
 
 		_progress = new ProgressBar { ProgressColor = Theme.Accent, Progress = 0 };
-		_status = new Label { FontSize = 15, TextColor = Theme.Muted, HorizontalTextAlignment = TextAlignment.Center, Text = "Téléchargement…" };
-		_action = Theme.PrimaryButton("Installer");
+		_status = new Label { FontSize = 15, TextColor = Theme.Muted, HorizontalTextAlignment = TextAlignment.Center, Text = L.T("downloading") };
+		_action = Theme.PrimaryButton(L.T("install"));
 		_action.IsVisible = false;
 		_action.Clicked += (_, _) => Install();
 
-		var cancel = Theme.SecondaryButton("Plus tard");
+		var cancel = Theme.SecondaryButton(L.T("later"));
 		cancel.Clicked += async (_, _) => { _cts.Cancel(); WaitingForPermission = null; await Navigation.PopModalAsync(); };
 
 		Content = new VerticalStackLayout
@@ -51,7 +51,7 @@ public sealed class UpdatePage : ContentPage
 		if (_downloaded) return;
 		try
 		{
-			var progress = new Progress<double>(p => { _progress.Progress = p; _status.Text = $"Téléchargement… {p:P0}"; });
+			var progress = new Progress<double>(p => { _progress.Progress = p; _status.Text = L.T("downloadingProgress", p.ToString("P0")); });
 			await AppUpdater.DownloadAsync(_release, progress, _cts.Token);
 			_downloaded = true;
 			_progress.Progress = 1;
@@ -60,7 +60,7 @@ public sealed class UpdatePage : ContentPage
 		catch (OperationCanceledException) { }
 		catch (Exception)
 		{
-			_status.Text = "Le téléchargement a échoué. Vérifie la connexion Internet du téléphone et réessaie plus tard.";
+			_status.Text = L.T("downloadFailed");
 		}
 	}
 
@@ -76,15 +76,15 @@ public sealed class UpdatePage : ContentPage
 		if (!UpdateInstaller.CanInstall)
 		{
 			WaitingForPermission = this;
-			_status.Text = "Autorise PC Remote à installer des applis, puis reviens ici : l'installation se lancera.";
-			_action.Text = "Autoriser";
+			_status.Text = L.T("allowInstall");
+			_action.Text = L.T("allow");
 			_action.IsVisible = true;
 			UpdateInstaller.OpenInstallPermissionSettings();
 			return;
 		}
 		WaitingForPermission = null;
-		_status.Text = "Confirme l'installation dans la fenêtre d'Android.";
-		_action.Text = "Installer";
+		_status.Text = L.T("confirmInstall");
+		_action.Text = L.T("install");
 		_action.IsVisible = true;
 		UpdateInstaller.Install(AppUpdater.DownloadPath);
 #endif

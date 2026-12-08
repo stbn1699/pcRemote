@@ -342,17 +342,17 @@ public sealed class VlcRemote
         if (!_choosing && view != _shown) Show(view); // la télécommande suit ce qui est lu
 
         var name = Uri.UnescapeDataString(Path.GetFileNameWithoutExtension(status.FileName ?? Path.GetFileName(_itemUri)));
-        var title = view == View.Audio && !string.IsNullOrWhiteSpace(status.Title) ? status.Title! : string.IsNullOrWhiteSpace(name) ? "Sans titre" : name;
-        var place = _itemCount > 1 ? $"{_itemIndex} sur {_itemCount}" : null;
+        var title = view == View.Audio && !string.IsNullOrWhiteSpace(status.Title) ? status.Title! : string.IsNullOrWhiteSpace(name) ? L.T("vlc.untitled") : name;
+        var place = _itemCount > 1 ? L.T("vlc.place", _itemIndex, _itemCount) : null;
         string? artist, album;
         switch (view)
         {
             case View.Audio: artist = status.Artist; album = string.Join(" · ", new[] { status.Album, place }.Where(s => !string.IsNullOrEmpty(s))); break;
-            case View.Image: artist = place is null ? "Image" : $"Image {place}"; album = null; break;
-            case View.Disc: artist = _itemUri.StartsWith("bluray", StringComparison.OrdinalIgnoreCase) ? "Blu-ray" : "DVD"; album = status.Chapters > 0 ? $"{status.Chapters} chapitres" : null; break;
+            case View.Image: artist = place is null ? L.T("vlc.image") : L.T("vlc.imageAt", place); album = null; break;
+            case View.Disc: artist = _itemUri.StartsWith("bluray", StringComparison.OrdinalIgnoreCase) ? "Blu-ray" : "DVD"; album = status.Chapters > 0 ? L.T("vlc.chapters", status.Chapters) : null; break;
             default:
-                artist = place is null ? "Vidéo" : $"Vidéo {place}";
-                album = Math.Abs(status.Rate - 1) > 0.01 ? $"Vitesse × {status.Rate.ToString("0.##", CultureInfo.InvariantCulture)}" : null;
+                artist = place is null ? L.T("remote.video") : L.T("vlc.videoAt", place);
+                album = Math.Abs(status.Rate - 1) > 0.01 ? L.T("vlc.speed", status.Rate.ToString("0.##", CultureInfo.CurrentCulture)) : null;
                 break;
         }
         var volume = (int)Math.Round(status.Volume * 100 / 256.0);
@@ -373,7 +373,7 @@ public sealed class VlcRemote
     {
         if (_hub.CurrentScreenId != App.Id || _shown != View.Choose) return null;
         var note = IsLaunching || await _vlc.StatusAsync() is not null ? ""
-            : VlcClient.AnyVlcRunning() ? "Un VLC est déjà ouvert sans la télécommande : ce que tu choisis s’ouvrira dans une nouvelle fenêtre VLC."
+            : VlcClient.AnyVlcRunning() ? L.T("vlc.otherVlc")
             : "";
         return new StateValue(note, note);
     }
@@ -382,16 +382,16 @@ public sealed class VlcRemote
 
     private object Screen(View view)
     {
-        var back = Ui.Button("home", "Retour", svg: "back", style: "wide");
-        var playpause = Ui.Button("vlc.playpause", "Lecture / pause", svg: "playpause");
-        var volume = Ui.Group("Volume", icon: "volume",
-            Ui.Button("vlc.volume.down", "Baisser le volume de VLC", icon: "−", repeat: true),
-            Ui.Button("vlc.volume.up", "Monter le volume de VLC", icon: "+", repeat: true));
-        var seek = Ui.Group("Lecture", icon: "play",
-            Ui.Button("vlc.back", "Reculer de 10 s", icon: "−10", repeat: true),
+        var back = Ui.Button("home", L.T("remote.back"), svg: "back", style: "wide");
+        var playpause = Ui.Button("vlc.playpause", L.T("remote.playPause"), svg: "playpause");
+        var volume = Ui.Group(L.T("remote.volume"), icon: "volume",
+            Ui.Button("vlc.volume.down", L.T("remote.volumeDownOf", App.Name), icon: "−", repeat: true),
+            Ui.Button("vlc.volume.up", L.T("remote.volumeUpOf", App.Name), icon: "+", repeat: true));
+        var seek = Ui.Group(L.T("remote.playback"), icon: "play",
+            Ui.Button("vlc.back", L.T("remote.back10"), icon: "−10", repeat: true),
             playpause,
-            Ui.Button("vlc.forward", "Avancer de 10 s", icon: "+10", repeat: true));
-        var other = Ui.Button("vlc.choose", "Ouvrir autre chose", svg: "open", style: "tool");
+            Ui.Button("vlc.forward", L.T("remote.forward10"), icon: "+10", repeat: true));
+        var other = Ui.Button("vlc.choose", L.T("vlc.openOther"), svg: "open", style: "tool");
         var nowPlaying = Ui.NowPlaying(App.Id, seek: "vlc.seek", appName: App.Name);
         var compactNowPlaying = Ui.NowPlaying(App.Id, seek: "vlc.seek", appName: App.Name, compact: true);
 
@@ -401,17 +401,17 @@ public sealed class VlcRemote
             [
                 compactNowPlaying, seek,
                 Ui.Row(
-                    Ui.Group("Saut", icon: "next",
-                        Ui.Button("vlc.back60", "Reculer d’une minute", icon: "−1′", repeat: true),
-                        Ui.Button("vlc.forward60", "Avancer d’une minute", icon: "+1′", repeat: true)),
+                    Ui.Group(L.T("vlc.jump"), icon: "next",
+                        Ui.Button("vlc.back60", L.T("vlc.back60"), icon: "−1′", repeat: true),
+                        Ui.Button("vlc.forward60", L.T("vlc.forward60"), icon: "+1′", repeat: true)),
                     volume),
                 Ui.Row(
-                    Ui.Button("vlc.audiotrack", "Piste audio", svg: "audiotrack", style: "tool"),
-                    Ui.Button("vlc.subtitle", "Sous-titres", svg: "captions", style: "tool"),
-                    Ui.Button("vlc.fullscreen", "Plein écran", svg: "fullscreen", style: "tool")),
+                    Ui.Button("vlc.audiotrack", L.T("vlc.audioTrack"), svg: "audiotrack", style: "tool"),
+                    Ui.Button("vlc.subtitle", L.T("remote.captions"), svg: "captions", style: "tool"),
+                    Ui.Button("vlc.fullscreen", L.T("remote.fullscreen"), svg: "fullscreen", style: "tool")),
                 Ui.Row(
-                    Ui.Button("vlc.speed.down", "Moins vite", icon: "×½", style: "tool"),
-                    Ui.Button("vlc.speed.up", "Plus vite", icon: "×2", style: "tool"),
+                    Ui.Button("vlc.speed.down", L.T("vlc.slower"), icon: "×½", style: "tool"),
+                    Ui.Button("vlc.speed.up", L.T("vlc.faster"), icon: "×2", style: "tool"),
                     other),
                 back,
             ],
@@ -419,25 +419,25 @@ public sealed class VlcRemote
             [
                 nowPlaying, seek,
                 Ui.Row(
-                    Ui.Group("Morceau", icon: "next",
-                        Ui.Button("vlc.previous", "Morceau précédent", svg: "previous"),
-                        Ui.Button("vlc.next", "Morceau suivant", svg: "next")),
+                    Ui.Group(L.T("remote.track"), icon: "next",
+                        Ui.Button("vlc.previous", L.T("remote.previousTrack"), svg: "previous"),
+                        Ui.Button("vlc.next", L.T("remote.nextTrack"), svg: "next")),
                     volume),
                 Ui.Row(
-                    Ui.Button("vlc.random", "Aléatoire", svg: "shuffle", style: "tool"),
-                    Ui.Button("vlc.repeat", "Répéter", svg: "repeat", style: "tool"),
+                    Ui.Button("vlc.random", L.T("vlc.shuffle"), svg: "shuffle", style: "tool"),
+                    Ui.Button("vlc.repeat", L.T("vlc.repeat"), svg: "repeat", style: "tool"),
                     other),
                 back,
             ],
             View.Image =>
             [
                 nowPlaying,
-                Ui.Group("Images", icon: "image",
-                    Ui.Button("vlc.previous", "Image précédente", svg: "previous"),
-                    Ui.Button("vlc.slideshow", "Diaporama (une image toutes les 5 s)", svg: "playpause"),
-                    Ui.Button("vlc.next", "Image suivante", svg: "next")),
+                Ui.Group(L.T("vlc.images"), icon: "image",
+                    Ui.Button("vlc.previous", L.T("vlc.previousImage"), svg: "previous"),
+                    Ui.Button("vlc.slideshow", L.T("vlc.slideshow", SlideSeconds), svg: "playpause"),
+                    Ui.Button("vlc.next", L.T("vlc.nextImage"), svg: "next")),
                 Ui.Row(
-                    Ui.Button("vlc.fullscreen", "Plein écran", svg: "fullscreen", style: "tool"),
+                    Ui.Button("vlc.fullscreen", L.T("remote.fullscreen"), svg: "fullscreen", style: "tool"),
                     other),
                 back,
             ],
@@ -446,30 +446,30 @@ public sealed class VlcRemote
                 compactNowPlaying, seek,
                 Ui.DPad("vlc.nav.up", "vlc.nav.down", "vlc.nav.left", "vlc.nav.right", "vlc.nav.ok"),
                 Ui.Row(
-                    Ui.Group("Chapitre", icon: "next",
-                        Ui.Button("vlc.chapter.previous", "Chapitre précédent", svg: "previous"),
-                        Ui.Button("vlc.chapter.next", "Chapitre suivant", svg: "next")),
+                    Ui.Group(L.T("vlc.chapter"), icon: "next",
+                        Ui.Button("vlc.chapter.previous", L.T("vlc.previousChapter"), svg: "previous"),
+                        Ui.Button("vlc.chapter.next", L.T("vlc.nextChapter"), svg: "next")),
                     volume),
                 Ui.Row(
-                    Ui.Button("vlc.menu", "Menu du disque", svg: "menu", style: "tool"),
-                    Ui.Button("vlc.audiotrack", "Piste audio", svg: "audiotrack", style: "tool"),
-                    Ui.Button("vlc.subtitle", "Sous-titres", svg: "captions", style: "tool")),
+                    Ui.Button("vlc.menu", L.T("vlc.discMenu"), svg: "menu", style: "tool"),
+                    Ui.Button("vlc.audiotrack", L.T("vlc.audioTrack"), svg: "audiotrack", style: "tool"),
+                    Ui.Button("vlc.subtitle", L.T("remote.captions"), svg: "captions", style: "tool")),
                 Ui.Row(
-                    Ui.Button("vlc.fullscreen", "Plein écran", svg: "fullscreen", style: "tool"),
+                    Ui.Button("vlc.fullscreen", L.T("remote.fullscreen"), svg: "fullscreen", style: "tool"),
                     other),
                 back,
             ],
             _ =>
             [
-                Ui.Label("Que veux-tu ouvrir ?", size: "md"),
+                Ui.Label(L.T("vlc.whatToOpen"), size: "md"),
                 Ui.Row(
-                    Ui.Browse(App.Id, "file", "vlc.open.file", "Fichier", svg: "file"),
-                    Ui.Browse(App.Id, "folder", "vlc.open.folder", "Dossier", svg: "folder")),
+                    Ui.Browse(App.Id, "file", "vlc.open.file", L.T("vlc.file"), svg: "file"),
+                    Ui.Browse(App.Id, "folder", "vlc.open.folder", L.T("vlc.folder"), svg: "folder")),
                 _itemId >= 0 || _choosing
                     ? Ui.Row(
-                        Ui.Browse(App.Id, "disc", "vlc.open.disc", "Disque", svg: "disc"),
-                        Ui.Button("vlc.resume", "Revenir à la lecture", svg: "play", style: "tool"))
-                    : Ui.Browse(App.Id, "disc", "vlc.open.disc", "Disque", svg: "disc"),
+                        Ui.Browse(App.Id, "disc", "vlc.open.disc", L.T("vlc.disc"), svg: "disc"),
+                        Ui.Button("vlc.resume", L.T("vlc.resume"), svg: "play", style: "tool"))
+                    : Ui.Browse(App.Id, "disc", "vlc.open.disc", L.T("vlc.disc"), svg: "disc"),
                 Ui.Label("", bind: "vlcnote", size: "note"),
                 Ui.Launching(App.Id, App.Name, note: ""),
                 back,

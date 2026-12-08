@@ -88,15 +88,15 @@ public abstract class MusicRemote
             clients = count;
         };
 
-        Media("playpause", new("playpause", "Lecture / pause"), async () =>
+        Media("playpause", new("playpause", L.T("remote.playPause")), async () =>
         {
             if (!await _media.IsRunningAsync() && IsRunning() && await PlayPauseWithoutSessionAsync()) return;
             await _media.PlayPauseAsync();
         });
-        Media("next", new("next", "Morceau suivant"), _media.NextAsync);
-        Media("previous", new("previous", "Morceau précédent"), _media.PreviousAsync);
-        Media("back", new(null, "secondes", Text: "−10"), () => _media.SeekByAsync(-SeekStep));
-        Media("forward", new(null, "secondes", Text: "+10"), () => _media.SeekByAsync(SeekStep));
+        Media("next", new("next", L.T("remote.nextTrack")), _media.NextAsync);
+        Media("previous", new("previous", L.T("remote.previousTrack")), _media.PreviousAsync);
+        Media("back", new(null, L.T("osd.seconds"), Text: "−10"), () => _media.SeekByAsync(-SeekStep));
+        Media("forward", new(null, L.T("osd.seconds"), Text: "+10"), () => _media.SeekByAsync(SeekStep));
         hub.Register($"{_app.Id}.seek", value =>
         {
             if (double.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out var seconds) && seconds >= 0 && seconds < 86400)
@@ -163,14 +163,14 @@ public abstract class MusicRemote
     private void Volume(int delta)
     {
         var volume = ChangeVolume(delta);
-        if (volume is not null) ActionDone?.Invoke(new ActionFeedback(null, $"Volume {_app.Name}", Text: volume.Value.ToString(CultureInfo.InvariantCulture), Color: _app.Color));
+        if (volume is not null) ActionDone?.Invoke(new ActionFeedback(null, L.T("osd.volumeOf", _app.Name), Text: volume.Value.ToString(CultureInfo.InvariantCulture), Color: _app.Color));
     }
 
     private void Play(string? id)
     {
         if (id is null || PlayUri(id) is not { } uri) return; // on n'ouvre jamais une adresse venue d'ailleurs
         _ = LaunchInBackgroundAsync(uri, IsRunning(), ensurePlaying: true, id);
-        ActionDone?.Invoke(new ActionFeedback("play", id.StartsWith("album:") ? "Album lancé" : "Titre lancé", Color: _app.Color));
+        ActionDone?.Invoke(new ActionFeedback("play", L.T(id.StartsWith("album:") ? "osd.albumStarted" : "osd.trackStarted"), Color: _app.Color));
     }
 
     /// <summary>
@@ -292,20 +292,20 @@ public abstract class MusicRemote
         title: _app.Name,
         theme: _app.Theme(),
         icon: _app.Icon,
-        Ui.Search(_app.Id, $"{_app.Id}.play", $"Rechercher sur {_app.Name}"),
+        Ui.Search(_app.Id, $"{_app.Id}.play", L.T("remote.searchOn", _app.Name)),
         Ui.NowPlaying(_app.Id, seek: $"{_app.Id}.seek", launch: $"{_app.Id}.launch", appName: _app.Name),
-        Ui.Group("Lecture", icon: "play",
-            Ui.Button($"{_app.Id}.back", "Reculer de 10 s", icon: "−10", repeat: true),
-            Ui.Button($"{_app.Id}.playpause", "Lecture / pause", svg: "playpause"),
-            Ui.Button($"{_app.Id}.forward", "Avancer de 10 s", icon: "+10", repeat: true)),
+        Ui.Group(L.T("remote.playback"), icon: "play",
+            Ui.Button($"{_app.Id}.back", L.T("remote.back10"), icon: "−10", repeat: true),
+            Ui.Button($"{_app.Id}.playpause", L.T("remote.playPause"), svg: "playpause"),
+            Ui.Button($"{_app.Id}.forward", L.T("remote.forward10"), icon: "+10", repeat: true)),
         Ui.Row(
-            Ui.Group("Morceau", icon: "next",
-                Ui.Button($"{_app.Id}.previous", "Morceau précédent", svg: "previous"),
-                Ui.Button($"{_app.Id}.next", "Morceau suivant", svg: "next")),
-            Ui.Group("Volume", icon: "volume",
-                Ui.Button($"{_app.Id}.volume.down", $"Baisser le volume de {_app.Name}", icon: "−", repeat: true),
-                Ui.Button($"{_app.Id}.volume.up", $"Monter le volume de {_app.Name}", icon: "+", repeat: true))),
-        Ui.Button("home", "Retour", svg: "back", style: "wide"));
+            Ui.Group(L.T("remote.track"), icon: "next",
+                Ui.Button($"{_app.Id}.previous", L.T("remote.previousTrack"), svg: "previous"),
+                Ui.Button($"{_app.Id}.next", L.T("remote.nextTrack"), svg: "next")),
+            Ui.Group(L.T("remote.volume"), icon: "volume",
+                Ui.Button($"{_app.Id}.volume.down", L.T("remote.volumeDownOf", _app.Name), icon: "−", repeat: true),
+                Ui.Button($"{_app.Id}.volume.up", L.T("remote.volumeUpOf", _app.Name), icon: "+", repeat: true))),
+        Ui.Button("home", L.T("remote.back"), svg: "back", style: "wide"));
 
     // ---- Fenêtres ----------------------------------------------------------
 

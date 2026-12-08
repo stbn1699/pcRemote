@@ -25,12 +25,13 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        FlowDirection = L.IsRightToLeft ? FlowDirection.RightToLeft : FlowDirection.LeftToRight;
         SourceInitialized += (_, _) => StyleNativeWindow();
         LoadAddresses();
         UpdateStatus(App.Hub.ClientCount);
         App.Hub.ClientsChanged += count => Dispatcher.BeginInvoke(() => UpdateStatus(count));
 
-        VersionItem.Header = $"Version {Updater.DisplayVersion}";
+        VersionItem.Header = L.T("win.version", Updater.DisplayVersion);
         Title = Edition.Name;
         if (Edition.IsDev)
         {
@@ -51,8 +52,8 @@ public partial class MainWindow : Window
         if (_installing) return;
         UpdateBanner.Visibility = release is null ? Visibility.Collapsed : Visibility.Visible;
         if (release is null) return;
-        UpdateTitle.Text = $"Version {release.Version} disponible";
-        UpdateDetail.Text = $"Tu as la version {Updater.CurrentVersion}";
+        UpdateTitle.Text = L.T("win.update.available", release.Version);
+        UpdateDetail.Text = L.T("win.update.current", Updater.CurrentVersion);
         UpdateButton.IsEnabled = true;
     }
 
@@ -61,12 +62,12 @@ public partial class MainWindow : Window
         if (App.AvailableUpdate is not { } release) return;
         _installing = true;
         UpdateButton.IsEnabled = false;
-        UpdateDetail.Text = "Téléchargement…";
+        UpdateDetail.Text = L.T("win.update.downloading");
         try
         {
-            var progress = new Progress<double>(p => UpdateDetail.Text = $"Téléchargement… {p:P0}");
+            var progress = new Progress<double>(p => UpdateDetail.Text = L.T("win.update.progress", p.ToString("P0", System.Globalization.CultureInfo.CurrentCulture)));
             await Updater.InstallAsync(release, progress);
-            UpdateDetail.Text = "Redémarrage…";
+            UpdateDetail.Text = L.T("win.update.restarting");
             App.Quit(); // la nouvelle version vient d'être lancée
         }
         catch (Exception ex)
@@ -74,8 +75,7 @@ public partial class MainWindow : Window
             _installing = false;
             ShowUpdate(release);
             var answer = MessageBox.Show(this,
-                $"La mise à jour automatique n'a pas fonctionné :\n{ex.Message}\n\nOuvrir la page de téléchargement pour la faire à la main ?",
-                "Mise à jour", MessageBoxButton.YesNo, MessageBoxImage.Warning);
+                L.T("win.update.failed", ex.Message), L.T("win.update.caption"), MessageBoxButton.YesNo, MessageBoxImage.Warning);
             if (answer == MessageBoxResult.Yes) Updater.OpenReleasePage(release);
         }
     }
@@ -84,13 +84,13 @@ public partial class MainWindow : Window
     {
         if (Updater.IsDevBuild)
         {
-            MessageBox.Show(this, "Build de développement : les mises à jour automatiques sont désactivées.", "Mise à jour",
+            MessageBox.Show(this, L.T("win.update.devBuild"), L.T("win.update.caption"),
                 MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
         var release = await App.CheckForUpdatesAsync(notify: false);
         if (release is null)
-            MessageBox.Show(this, $"PC Remote est à jour (version {Updater.CurrentVersion}).", "Mise à jour",
+            MessageBox.Show(this, L.T("win.update.upToDate", Updater.CurrentVersion), L.T("win.update.caption"),
                 MessageBoxButton.OK, MessageBoxImage.Information);
     }
 
@@ -105,7 +105,7 @@ public partial class MainWindow : Window
 
     private void RefreshAddress()
     {
-        AddressText.Text = _current is null ? "Aucune connexion réseau" : $"{_current.Ip}  ·  {_current.AdapterName}";
+        AddressText.Text = _current is null ? L.T("win.pair.noNetwork") : $"{_current.Ip}  ·  {_current.AdapterName}";
         RefreshQr();
     }
 
@@ -161,9 +161,9 @@ public partial class MainWindow : Window
         UpdateHome();
         StatusText.Text = count switch
         {
-            0 => "En attente d'un téléphone",
-            1 => "1 téléphone connecté",
-            _ => $"{count} téléphones connectés",
+            0 => L.T("win.status.waiting"),
+            1 => L.T("win.connected.one"),
+            _ => L.T("win.connected.many", count),
         };
         StatusDot.Fill = (Brush)FindResource(count > 0 ? "Online" : "Muted");
     }
@@ -177,7 +177,7 @@ public partial class MainWindow : Window
         ShowQrButton.Visibility = connected && !_showQr ? Visibility.Visible : Visibility.Collapsed;
         HideQrButton.Visibility = connected && _showQr ? Visibility.Visible : Visibility.Collapsed;
         StatusCard.Visibility = connected ? Visibility.Collapsed : Visibility.Visible;
-        ConnectedTitle.Text = _clientCount > 1 ? $"{_clientCount} téléphones connectés" : "Téléphone connecté";
+        ConnectedTitle.Text = _clientCount > 1 ? L.T("win.connected.many", _clientCount) : L.T("win.connected.one");
 
         if (connected) PairPanel.Margin = new Thickness(0, 0, 0, 24);
         else PairPanel.Margin = new Thickness(0);
@@ -231,19 +231,19 @@ public partial class MainWindow : Window
 
             var installed = info.Installed;
             var text = new StackPanel { Margin = new Thickness(12, 0, 10, 0), VerticalAlignment = VerticalAlignment.Center };
-            var name = new StackPanel { Orientation = Orientation.Horizontal };
-            name.Children.Add(new TextBlock { Text = info.App.Name, FontSize = 14, FontWeight = FontWeights.SemiBold });
+            var name = new WrapPanel(); // l'étiquette « pas installé » passe à la ligne si elle est trop longue (selon la langue)
+            name.Children.Add(new TextBlock { Text = info.App.Name, FontSize = 14, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 0, 8, 0) });
             if (!installed)
                 name.Children.Add(new Border
                 {
-                    Margin = new Thickness(8, 0, 0, 0), Padding = new Thickness(7, 1, 7, 2), CornerRadius = new CornerRadius(8),
+                    Margin = new Thickness(0, 1, 0, 1), Padding = new Thickness(7, 1, 7, 2), CornerRadius = new CornerRadius(8),
                     VerticalAlignment = VerticalAlignment.Center, BorderBrush = (Brush)FindResource("Line"), BorderThickness = new Thickness(1),
-                    Child = new TextBlock { Text = "Pas installé sur ce PC", FontSize = 11, Foreground = (Brush)FindResource("Muted") },
+                    Child = new TextBlock { Text = L.T("win.apps.notInstalled"), FontSize = 11, Foreground = (Brush)FindResource("Muted") },
                 });
             text.Children.Add(name);
             text.Children.Add(new TextBlock
             {
-                Text = info.Description, FontSize = 11.5, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 2, 0, 0),
+                Text = L.T(info.Description), FontSize = 11.5, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 2, 0, 0),
                 Foreground = (Brush)FindResource("Muted"),
             });
             Grid.SetColumn(text, 1);
@@ -254,7 +254,7 @@ public partial class MainWindow : Window
                 var toggle = new CheckBox
                 {
                     Style = (Style)FindResource("Switch"), IsChecked = !App.Settings.IsAppHidden(info.App.Id),
-                    VerticalAlignment = VerticalAlignment.Center, ToolTip = "Afficher sur le téléphone",
+                    VerticalAlignment = VerticalAlignment.Center, ToolTip = L.T("win.apps.show"),
                 };
                 RoutedEventHandler changed = (_, _) => { App.SetAppVisible(info.App.Id, toggle.IsChecked == true); UpdateHome(); };
                 toggle.Checked += changed;
@@ -267,7 +267,7 @@ public partial class MainWindow : Window
                 // Pas d'interrupteur : l'appli ne peut pas apparaître sur le téléphone tant qu'elle n'est pas installée.
                 var install = new Button
                 {
-                    Style = (Style)FindResource("AccentButton"), Content = "Installer", VerticalAlignment = VerticalAlignment.Center,
+                    Style = (Style)FindResource("AccentButton"), Content = L.T("win.apps.install"), VerticalAlignment = VerticalAlignment.Center,
                     ToolTip = info.InstallUrl,
                 };
                 install.Click += (_, e) => { OpenInstallPage(info); e.Handled = true; };
@@ -296,7 +296,7 @@ public partial class MainWindow : Window
         AppPage.Visibility = Visibility.Visible;
         AppPageIcon.Content = AppIcon(info, 56);
         AppPageName.Text = info.App.Name;
-        AppPageDescription.Text = info.Description;
+        AppPageDescription.Text = L.T(info.Description);
         ShowAppInstallState();
 
         YouTubeSettings.Visibility = info.App == YouTubeRemote.App ? Visibility.Visible : Visibility.Collapsed;
@@ -314,10 +314,10 @@ public partial class MainWindow : Window
         _loadingApp = false;
         AppPageVisible.Visibility = installed ? Visibility.Visible : Visibility.Collapsed;
         AppPageInstall.Visibility = installed ? Visibility.Collapsed : Visibility.Visible;
-        AppPageVisibleTitle.Text = installed ? "Afficher sur le téléphone" : $"{info.App.Name} n'est pas installé sur ce PC";
+        AppPageVisibleTitle.Text = installed ? L.T("win.apps.show") : L.T("win.app.notInstalled", info.App.Name);
         AppPageVisibleDetail.Text = installed
-            ? "Tuile dans la zone « Applications » de l'accueil"
-            : "Installe-le pour pouvoir l'afficher sur le téléphone.";
+            ? L.T("win.app.tileDetail")
+            : L.T("win.app.installHint");
     }
 
     private void AppPageInstall_Click(object sender, RoutedEventArgs e)
@@ -366,10 +366,10 @@ public partial class MainWindow : Window
     private void LoadKey(AppInfo info)
     {
         var key = info.Key!;
-        KeyHelpBefore.Text = key.Help;
+        KeyHelpBefore.Text = L.T(key.Help);
         KeyLink.NavigateUri = new Uri(key.DeveloperUrl);
         KeyLinkText.Text = new Uri(key.DeveloperUrl).Host;
-        KeyHelpAfter.Text = key.HelpAfter;
+        KeyHelpAfter.Text = L.T(key.HelpAfter);
 
         var saved = App.Settings.GetKey(info.App.Id);
         _loadingKey = true;
@@ -378,16 +378,16 @@ public partial class MainWindow : Window
         _loadingKey = false;
         KeySaveButton.IsEnabled = false;
         if (string.IsNullOrEmpty(saved?.ClientId) || string.IsNullOrEmpty(saved?.ClientSecret))
-            SetKeyStatus(null, "Aucune clé : la recherche est désactivée");
+            SetKeyStatus(null, L.T("win.key.none"));
         else
-            SetKeyStatus(null, "Clé enregistrée");
+            SetKeyStatus(null, L.T("win.key.saved"));
     }
 
     private void Key_Changed(object sender, RoutedEventArgs e)
     {
         if (_loadingKey) return;
         KeySaveButton.IsEnabled = true;
-        SetKeyStatus(null, "Modifications non enregistrées");
+        SetKeyStatus(null, L.T("win.key.unsaved"));
     }
 
     private async void KeySave_Click(object sender, RoutedEventArgs e)
@@ -402,26 +402,26 @@ public partial class MainWindow : Window
 
         if (id.Length == 0 || secret.Length == 0)
         {
-            SetKeyStatus(null, id.Length == 0 && secret.Length == 0 ? "Clé retirée : la recherche est désactivée" : "Il manque le Client ID ou le Client Secret");
+            SetKeyStatus(null, id.Length == 0 && secret.Length == 0 ? L.T("win.key.removed") : L.T("win.key.missing"));
             return;
         }
 
         // On vérifie la clé tout de suite auprès du service.
-        SetKeyStatus(null, "Vérification de la clé…");
+        SetKeyStatus(null, L.T("win.key.checking"));
         var service = info.App.Name;
         try
         {
             using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(10));
             await key.Credentials.TestAsync(id, secret, cts.Token);
-            if (_openApp == info) SetKeyStatus(true, "Clé valide : la recherche est prête");
+            if (_openApp == info) SetKeyStatus(true, L.T("win.key.valid"));
         }
         catch (SearchUnavailableException)
         {
-            if (_openApp == info) SetKeyStatus(false, $"Clé refusée par {service} : vérifie le Client ID et le Client Secret");
+            if (_openApp == info) SetKeyStatus(false, L.T("win.key.refused", service));
         }
         catch (Exception)
         {
-            if (_openApp == info) SetKeyStatus(false, $"Impossible de joindre {service} pour vérifier la clé (connexion Internet ?)");
+            if (_openApp == info) SetKeyStatus(false, L.T("win.key.unreachable", service));
         }
     }
 
@@ -457,7 +457,7 @@ public partial class MainWindow : Window
         catch (Exception ex)
         {
             StartupItem.IsChecked = App.Settings.StartWithWindows;
-            MessageBox.Show(this, $"Impossible de modifier le lancement au démarrage.\n\n{ex.Message}", Edition.Name,
+            MessageBox.Show(this, L.T("win.startup.error", ex.Message), Edition.Name,
                 MessageBoxButton.OK, MessageBoxImage.Warning);
         }
     }
@@ -465,8 +465,7 @@ public partial class MainWindow : Window
     private async void ResetPairing_Click(object sender, RoutedEventArgs e)
     {
         var answer = MessageBox.Show(this,
-            "Un nouveau code va être créé. Les téléphones déjà associés seront déconnectés et devront scanner le nouveau QR code.\n\nContinuer ?",
-            "Nouveau code d'association", MessageBoxButton.OKCancel, MessageBoxImage.Question);
+            L.T("win.newCode.confirm"), L.T("win.newCode"), MessageBoxButton.OKCancel, MessageBoxImage.Question);
         if (answer != MessageBoxResult.OK) return;
 
         App.Settings.ResetToken();

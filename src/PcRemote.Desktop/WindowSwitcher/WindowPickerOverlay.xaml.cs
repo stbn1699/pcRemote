@@ -32,6 +32,7 @@ public partial class WindowPickerOverlay : Window
     public WindowPickerOverlay(List<OpenWindow> windows)
     {
         InitializeComponent();
+        FlowDirection = L.IsRightToLeft ? FlowDirection.RightToLeft : FlowDirection.LeftToRight;
         _windows = windows;
 
         // Sur tout l'écran principal

@@ -25,11 +25,11 @@ public sealed class ScanPage : ContentPage
 
 		_hint = new Label
 		{
-			Text = "Vise le QR code affiché dans la fenêtre PC Remote",
+			Text = L.T("scanHint"),
 			TextColor = Colors.White, FontSize = 16, HorizontalTextAlignment = TextAlignment.Center,
 		};
 
-		var cancel = Theme.SecondaryButton("Annuler");
+		var cancel = Theme.SecondaryButton(L.T("cancel"));
 		cancel.Clicked += async (_, _) => await Navigation.PopAsync();
 
 		var frame = new Border
@@ -60,7 +60,7 @@ public sealed class ScanPage : ContentPage
 		var status = await Permissions.RequestAsync<Permissions.Camera>();
 		if (status != PermissionStatus.Granted)
 		{
-			_hint.Text = "PC Remote a besoin de l'appareil photo pour scanner le QR code. Autorise-le dans les réglages Android de l'app.";
+			_hint.Text = L.T("cameraDenied");
 			return;
 		}
 		_reader.IsDetecting = true;
@@ -82,7 +82,7 @@ public sealed class ScanPage : ContentPage
 			if (_done) return;
 			if (pc is null)
 			{
-				_hint.Text = "Ce QR code ne vient pas de PC Remote. Vise celui affiché dans la fenêtre PC Remote.";
+				_hint.Text = L.T("wrongQr");
 				return;
 			}
 			_done = true;

@@ -38,6 +38,8 @@
     <EmbeddedResource Include="wwwroot\*" LogicalName="wwwroot/%(Filename)%(Extension)" />
     <!-- Icônes des applications (nom écrit à la main : %(RecursiveDir) mettrait un \ dans le nom de la ressource) -->
     <EmbeddedResource Include="wwwroot\apps\*" LogicalName="wwwroot/apps/%(Filename)%(Extension)" />
+    <!-- Textes de l'application, une langue par fichier (voir Localization/L.cs) -->
+    <EmbeddedResource Include="Lang\*.json" LogicalName="lang/%(Filename)%(Extension)" />
     <Resource Include="Assets\app.ico" />
     <Resource Include="Assets\Fonts\*.ttf" /> <!-- Josefin Slab Bold (licence OFL) -->
     <!-- ...et servie aussi à la page du téléphone -->

@@ -65,7 +65,7 @@ public partial class App : Application
         }
         catch (IOException ex)
         {
-            MessageBox.Show($"Impossible de démarrer {Edition.Name} sur le port {Settings.Port}.\n\n{ex.Message}",
+            MessageBox.Show(L.T("app.portError", Edition.Name, Settings.Port, ex.Message),
                 Edition.Name, MessageBoxButton.OK, MessageBoxImage.Error);
             Shutdown();
             return;
@@ -132,17 +132,18 @@ public partial class App : Application
 
         // Fenêtre cachée : on prévient par une bulle près de l'horloge (une fois par version).
         if (notify && isNew && _window is not { IsVisible: true } && _tray is not null)
-            _tray.ShowBalloonTip(5000, $"{Edition.Name} {release!.Version} est disponible",
-                "Ouvre PC Remote pour faire la mise à jour.", WinForms.ToolTipIcon.Info);
+            _tray.ShowBalloonTip(5000, L.T("app.updateBalloon", Edition.Name, release!.Version),
+                L.T("app.updateBalloonText"), WinForms.ToolTipIcon.Info);
         return release;
     }
 
     private void CreateTray()
     {
         var menu = new WinForms.ContextMenuStrip();
-        menu.Items.Add($"Ouvrir {Edition.Name}", null, (_, _) => ShowWindow());
+        menu.Items.Add(L.T("app.trayOpen", Edition.Name), null, (_, _) => ShowWindow());
         menu.Items.Add(new WinForms.ToolStripSeparator());
-        menu.Items.Add("Quitter", null, (_, _) => Quit());
+        menu.Items.Add(L.T("app.trayQuit"), null, (_, _) => Quit());
+        if (L.IsRightToLeft) menu.RightToLeft = WinForms.RightToLeft.Yes;
 
         _tray = new WinForms.NotifyIcon
         {
@@ -180,8 +181,8 @@ public partial class App : Application
         if (!_trayHintShown && _tray is not null)
         {
             _trayHintShown = true;
-            _tray.ShowBalloonTip(3000, $"{Edition.Name} continue en arrière-plan",
-                "La télécommande reste active. Clic droit sur l'icône près de l'horloge pour quitter.", WinForms.ToolTipIcon.Info);
+            _tray.ShowBalloonTip(3000, L.T("app.backgroundTitle", Edition.Name),
+                L.T("app.backgroundText"), WinForms.ToolTipIcon.Info);
         }
     }
 

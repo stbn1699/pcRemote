@@ -27,7 +27,7 @@ public sealed class RemoteServer(AppSettings settings, RemoteHub hub) : IAsyncDi
         var app = builder.Build();
         app.UseWebSockets(new WebSocketOptions { KeepAliveInterval = TimeSpan.FromSeconds(15) });
 
-        app.MapGet("/", () => Embedded("index.html", "text/html; charset=utf-8"));
+        app.MapGet("/", () => Results.Content(Page.Value, "text/html; charset=utf-8"));
         app.MapGet("/manifest.webmanifest", () => Embedded("manifest.webmanifest", "application/manifest+json"));
         app.MapGet("/fonts/{file}", (string file) => Resource($"fonts/{file}", "font/ttf"));
         app.MapGet("/apps/{file}", (string file) => Embedded($"apps/{file}", "image/svg+xml")); // icônes des applications
@@ -44,7 +44,7 @@ public sealed class RemoteServer(AppSettings settings, RemoteHub hub) : IAsyncDi
             catch (Apps.SearchUnavailableException ex) { return Results.Problem(ex.Message, statusCode: 503); } // message affiché sur le téléphone
             catch (Exception ex) when (ex is System.Net.Http.HttpRequestException or TaskCanceledException or System.Text.Json.JsonException)
             {
-                return Results.Problem("Recherche impossible pour le moment.", statusCode: 502);
+                return Results.Problem(L.T("search.failed"), statusCode: 502);
             }
         });
 
@@ -59,7 +59,7 @@ public sealed class RemoteServer(AppSettings settings, RemoteHub hub) : IAsyncDi
             // Un dossier réseau ou un disque lent ne doit pas bloquer le serveur.
             var listing = Task.Run(() => browse(path, mode));
             if (await Task.WhenAny(listing, Task.Delay(TimeSpan.FromSeconds(8), ctx.RequestAborted)) != listing)
-                return Results.Problem("Ce dossier met trop de temps à répondre.", statusCode: 504);
+                return Results.Problem(L.T("browse.slow"), statusCode: 504);
             return Results.Json(await listing);
         });
 
@@ -98,6 +98,16 @@ public sealed class RemoteServer(AppSettings settings, RemoteHub hub) : IAsyncDi
         _cts?.Cancel();
         if (_app is not null) await _app.DisposeAsync();
     }
+
+    /// <summary>Page de télécommande, dans la langue du PC : ses textes (clés « phone.* ») y sont mis à la place de /*STRINGS*/{}.</summary>
+    private static readonly Lazy<string> Page = new(() =>
+    {
+        using var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream("wwwroot/index.html")!;
+        var html = new System.IO.StreamReader(stream).ReadToEnd();
+        return html
+            .Replace("<html lang=\"fr\">", $"<html lang=\"{L.Language}\" dir=\"{(L.IsRightToLeft ? "rtl" : "ltr")}\">")
+            .Replace("/*STRINGS*/{}", System.Text.Json.JsonSerializer.Serialize(L.Phone()));
+    });
 
     private static IResult Embedded(string name, string contentType) => Resource($"wwwroot/{name}", contentType);
 

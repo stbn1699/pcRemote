@@ -34,9 +34,9 @@ public sealed class RemotePage : ContentPage
 		_spinner = new ActivityIndicator { Color = Theme.Accent, IsRunning = true, HeightRequest = 40 };
 		_title = new Label { FontSize = 20, FontFamily = "OpenSansSemibold", TextColor = Theme.Text, HorizontalTextAlignment = TextAlignment.Center };
 		_detail = new Label { FontSize = 15, TextColor = Theme.Muted, HorizontalTextAlignment = TextAlignment.Center };
-		_retry = Theme.PrimaryButton("Réessayer");
+		_retry = Theme.PrimaryButton(L.T("retry"));
 		_retry.Clicked += async (_, _) => await ConnectAsync();
-		_repair = Theme.SecondaryButton("Associer un autre PC");
+		_repair = Theme.SecondaryButton(L.T("pairOtherPc"));
 		_repair.Clicked += async (_, _) => await Navigation.PushAsync(new ScanPage());
 
 		_overlay = new VerticalStackLayout
@@ -97,7 +97,7 @@ public sealed class RemotePage : ContentPage
 		_web.IsVisible = false;
 		_overlay.IsVisible = true;
 		_spinner.IsVisible = _spinner.IsRunning = true;
-		_title.Text = $"Connexion à {_pc.Name}…";
+		_title.Text = L.T("connecting", _pc.Name);
 		_detail.Text = "";
 		_retry.IsVisible = _repair.IsVisible = false;
 	}
@@ -107,8 +107,8 @@ public sealed class RemotePage : ContentPage
 		_web.IsVisible = false;
 		_overlay.IsVisible = true;
 		_spinner.IsVisible = _spinner.IsRunning = false;
-		_title.Text = $"{_pc.Name} ne répond pas";
-		_detail.Text = "Vérifie que PC Remote est lancé sur l'ordinateur et que le téléphone est connecté à la même box. La connexion reprendra toute seule.";
+		_title.Text = L.T("notResponding", _pc.Name);
+		_detail.Text = L.T("notRespondingDetail");
 		_retry.IsVisible = _repair.IsVisible = true;
 	}
 
@@ -137,15 +137,15 @@ public sealed class RemotePage : ContentPage
 		{
 			case "unpaired":
 				PairingStore.Clear();
-				Nav.ResetTo(new WelcomePage("Le code d'association de ce PC a changé. Scanne le nouveau QR code affiché dans PC Remote."));
+				Nav.ResetTo(new WelcomePage(L.T("codeChanged")));
 				break;
 
 			case "menu":
-				var choice = await DisplayActionSheetAsync($"{_pc.Name} · app v{AppUpdater.CurrentVersion}", "Annuler", null,
-					"Associer un autre PC", "Recharger la télécommande", "Rechercher une mise à jour");
-				if (choice == "Associer un autre PC") await Navigation.PushAsync(new ScanPage());
-				else if (choice == "Recharger la télécommande") { _loaded = false; await ConnectAsync(); }
-				else if (choice == "Rechercher une mise à jour") await App.OfferUpdateAsync(silentIfUpToDate: false);
+				var choice = await DisplayActionSheetAsync($"{_pc.Name} · app v{AppUpdater.CurrentVersion}", L.T("cancel"), null,
+					L.T("pairOtherPc"), L.T("reload"), L.T("checkUpdates"));
+				if (choice == L.T("pairOtherPc")) await Navigation.PushAsync(new ScanPage());
+				else if (choice == L.T("reload")) { _loaded = false; await ConnectAsync(); }
+				else if (choice == L.T("checkUpdates")) await App.OfferUpdateAsync(silentIfUpToDate: false);
 				break;
 		}
 	}

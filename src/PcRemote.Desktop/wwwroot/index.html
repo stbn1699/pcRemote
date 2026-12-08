@@ -44,6 +44,10 @@
   button.btn img { width:48px; height:48px; object-fit:contain; }
   #offline { text-align:center; opacity:.6; }
   body { font-family: var(--font, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif); }
+  /* Arabe : la page se lit de droite à gauche, mais la souris, la croix et la barre de lecture gardent leur sens. */
+  [dir=rtl] .mouse-buttons, [dir=rtl] .dpad, [dir=rtl] .np-bar { direction:ltr; }
+  [dir=rtl] .flip-rtl { transform:scaleX(-1); }
+  [dir=rtl] .result.entry .go svg { rotate:-90deg; }
 
   /* Boutons dans le style de la jauge du PC : fond transparent, contour fin, ombre, dégradé bleu lumineux à l'appui */
   button.btn { border:1.5px solid transparent; border-radius:22px; color:#fff; min-height:150px;
@@ -66,7 +70,7 @@
   .group-title svg { width:20px; height:20px; opacity:.85; }
   .segmented { display:flex; border-radius:16px; overflow:hidden; background:rgba(255,255,255,.045); }
   .segmented .btn { flex:1; min-height:92px; border:0; border-radius:0; background:transparent; box-shadow:none; }
-  .segmented .btn + .btn { border-left:1px solid rgba(255,255,255,.12); }
+  .segmented .btn + .btn { border-inline-start:1px solid rgba(255,255,255,.12); }
   .segmented .btn .icon { font-size:50px; }
   .segmented .btn .icon.short { font-size:34px; font-variant-numeric: tabular-nums; }
   .segmented .btn svg { width:32px; height:32px; }
@@ -277,8 +281,14 @@
 
 <script>
 (() => {
+  // Textes dans la langue du PC, mis dans la page par le PC qui la sert ; tr('clé', a, b) remplace {0}, {1}...
+  const STRINGS = /*STRINGS*/{};
+  const tr = (key, ...args) => (STRINGS[key] ?? key).replace(/\{(\d+)\}/g, (_, i) => args[i] ?? '');
+
   const root = document.getElementById('root');
   const statusDot = document.getElementById('status');
+  statusDot.title = tr('connection');
+  document.getElementById('offline').textContent = tr('connecting');
   const state = {};
   const bindings = []; // { el, bind, text }
   let ws = null;
@@ -305,7 +315,7 @@
     document.getElementById('title').textContent = 'PC Remote';
     const p = document.createElement('p');
     p.id = 'offline';
-    p.textContent = 'Ce téléphone n’est pas appairé. Scanne le QR code affiché dans PC Remote sur le PC.';
+    p.textContent = tr('unpaired');
     root.replaceChildren(p);
   }
 
@@ -381,7 +391,7 @@
     cinema: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M2 9.5h20M2 14.5h20" opacity=".45"/></svg>',
     captions: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="5" width="19" height="14" rx="2.5"/><path d="M10.5 10.2a2.2 2.2 0 1 0 0 3.6M17.5 10.2a2.2 2.2 0 1 0 0 3.6"/></svg>',
     search: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg>',
-    back: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg>',
+    back: '<svg class="flip-rtl" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg>',
     apps: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/></svg>',
     trackpad: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="3.5" width="18" height="17" rx="3"/><path d="M3 14.5h18M12 14.5v6"/></svg>',
     music: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg>',
@@ -432,7 +442,8 @@
       el.className = 'trackpad';
       const pad = document.createElement('div');
       pad.className = 'pad';
-      pad.innerHTML = '<div class="hint">Glisse pour déplacer · touche pour cliquer</div>';
+      pad.innerHTML = '<div class="hint"></div>';
+      pad.firstChild.textContent = tr('trackpadHint');
       setupPad(pad);
       const bar = document.createElement('div');
       bar.className = 'mouse-buttons';
@@ -443,13 +454,13 @@
         b.innerHTML = html;
         return b;
       };
-      const left = btn('left', '<span class="cap">Gauche</span>', 'Clic gauche');
-      const right = btn('right', '<span class="cap">Droit</span>', 'Clic droit');
+      const left = btn('left', `<span class="cap">${tr('left')}</span>`, tr('leftClick'));
+      const right = btn('right', `<span class="cap">${tr('right')}</span>`, tr('rightClick'));
       holdButton(left, 'left');
       holdButton(right, 'right');
       const wheel = document.createElement('div');
       wheel.className = 'wheel';
-      wheel.setAttribute('aria-label', 'Molette : glisser pour défiler, toucher au centre pour le clic central');
+      wheel.setAttribute('aria-label', tr('wheel'));
       wheel.innerHTML = `${icons.chevron}<div class="grip"></div>${icons.chevron}`;
       wheel.lastChild.style.rotate = '180deg';
       setupWheel(wheel);
@@ -515,7 +526,7 @@
       el.className = 'searchbar';
       el.innerHTML = icons.search;
       const span = document.createElement('span');
-      span.textContent = item.placeholder || 'Rechercher';
+      span.textContent = item.placeholder || tr('search');
       el.append(span);
       el.addEventListener('click', () => openSearch(item));
       el.addEventListener('pointerdown', () => el.classList.add('pressed'));
@@ -537,7 +548,7 @@
       img.addEventListener('error', () => { img.hidden = true; none.hidden = false; });
       let now = null, receivedAt = 0, seekTo = null, coverUrl = null;
       const launchButton = q('.np-launch');
-      launchButton.textContent = `Ouvrir ${item.app || 'l’application'}`;
+      launchButton.textContent = tr('open', item.app || tr('theApp'));
       launchButton.addEventListener('click', () => { if (navigator.vibrate) navigator.vibrate(10); send(item.launch); });
 
       const fmt = (ms) => {
@@ -566,9 +577,9 @@
         const running = !!(now && now.running);
         // v absent : état pas encore reçu ; running faux : TIDAL fermé ou sans morceau chargé.
         const closed = !!(v && v.closed);
-        q('.np-title').textContent = running ? (now.title || 'Sans titre') : closed ? `${item.app || 'L’application'} est fermé sur le PC` : v ? 'Rien en lecture' : '';
+        q('.np-title').textContent = running ? (now.title || tr('untitled')) : closed ? tr('closed', item.app || tr('theApp')) : v ? tr('nothingPlaying') : '';
         q('.np-sub').textContent = running ? [now.artist, now.album].filter(Boolean).join(' · ')
-          : closed ? '' : v ? 'Lance un titre ou un album avec la recherche' : '';
+          : closed ? '' : v ? tr('nothingPlayingHint') : '';
         launchButton.hidden = !(closed && item.launch);
         showLaunching(!!(v && v.launching), item.app);
         el.classList.toggle('paused', !running || !now.playing);
@@ -681,10 +692,10 @@
     const text = document.createElement('div');
     const title = document.createElement('div');
     title.className = 'launch-title';
-    title.textContent = `Ouverture de ${app || 'l’application'} sur le PC…`;
+    title.textContent = tr('launching', app || tr('theApp'));
     const sub = document.createElement('div');
     sub.className = 'launch-sub';
-    sub.textContent = note ?? `${app || 'L’application'} restera en arrière-plan`;
+    sub.textContent = note ?? tr('launchingNote', app || tr('theApp'));
     text.append(title);
     if (sub.textContent) text.append(sub);
     el.append(ring, text);
@@ -705,12 +716,12 @@
     panel.innerHTML = `
       <div class="search-head">
         <label class="search-field">${icons.search}<input type="search" enterkeyhint="search" autocomplete="off" autocapitalize="off"></label>
-        <button class="search-close" aria-label="Fermer">${icons.close}</button>
+        <button class="search-close" aria-label="${tr('close')}">${icons.close}</button>
       </div>
       <div class="search-results"></div>`;
     const input = panel.querySelector('input');
     const list = panel.querySelector('.search-results');
-    input.placeholder = item.placeholder || 'Rechercher';
+    input.placeholder = item.placeholder || tr('search');
     input.value = cache.query;
     panel.querySelector('.search-close').addEventListener('click', closeSearch);
 
@@ -722,7 +733,7 @@
       list.replaceChildren(box);
     };
     const show = (results) => {
-      if (!results.length) { status('Aucun résultat.'); return; }
+      if (!results.length) { status(tr('noResults')); return; }
       list.replaceChildren(...results.map(r => resultRow(r, item)));
       list.scrollTop = 0;
     };
@@ -749,12 +760,12 @@
         show(results);
       } catch (err) {
         if (id === pending) status(err && typeof err.message === 'string' && err.message.length > 12 ? err.message
-          : 'La recherche n’a pas abouti. Vérifie la connexion du PC à Internet et réessaie.');
+          : tr('searchFailed'));
       }
     }
     input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); run(); } });
 
-    if (cache.results) show(cache.results); else status('Tape ta recherche puis valide.');
+    if (cache.results) show(cache.results); else status(tr('searchHint'));
     document.body.append(panel);
     requestAnimationFrame(() => {
       panel.classList.add('open');
@@ -824,11 +835,11 @@
     panel.className = 'browser';
     panel.innerHTML = `
       <div class="search-head">
-        <button class="search-close up" aria-label="Dossier parent">${icons.back}</button>
+        <button class="search-close up" aria-label="${tr('parentFolder')}">${icons.back}</button>
         <div class="browse-title"><div class="bt-name"></div><div class="bt-info"></div></div>
-        <button class="search-close" aria-label="Fermer">${icons.close}</button>
+        <button class="search-close" aria-label="${tr('close')}">${icons.close}</button>
       </div>
-      <button class="btn wide browse-pick" hidden>${icons.play}<span class="cap">Lire ce dossier</span></button>
+      <button class="btn wide browse-pick" hidden>${icons.play}<span class="cap">${tr('playFolder')}</span></button>
       <div class="search-results"></div>`;
     const q = (c) => panel.querySelector(c);
     const list = q('.search-results'), up = q('.up'), pick = q('.browse-pick');
@@ -887,16 +898,16 @@
         up.style.visibility = r.parent == null ? 'hidden' : 'visible';
         pick.hidden = !(item.mode === 'folder' && r.path);
         const rows = r.entries.map(row);
-        if (!rows.length) status(item.mode === 'folder' ? 'Aucun sous-dossier.' : item.mode === 'disc' ? 'Aucun lecteur de disque.' : 'Aucun fichier lisible ici.');
+        if (!rows.length) status(tr(item.mode === 'folder' ? 'noSubfolder' : item.mode === 'disc' ? 'noDiscDrive' : 'noPlayableFile'));
         if (r.parent != null) {
-          const back = row({ kind: 'parent', name: 'Dossier précédent', path: r.parent });
+          const back = row({ kind: 'parent', name: tr('previousFolder'), path: r.parent });
           if (rows.length) list.replaceChildren(back, ...rows); else list.prepend(back);
         } else if (rows.length) list.replaceChildren(...rows);
         list.scrollTop = 0;
       } catch (err) {
         if (id !== pending) return;
         if (fallback) { load('', false); return; } // dossier mémorisé disparu : on repart de la racine
-        status(err && typeof err.message === 'string' && err.message.length > 12 ? err.message : 'Ce dossier n’a pas pu être ouvert.');
+        status(err && typeof err.message === 'string' && err.message.length > 12 ? err.message : tr('folderFailed'));
       }
     }
     up.addEventListener('click', () => { if (current && current.parent != null) load(current.parent); });

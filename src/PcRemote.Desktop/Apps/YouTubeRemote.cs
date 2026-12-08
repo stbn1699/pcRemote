@@ -28,16 +28,16 @@ public sealed class YouTubeRemote
         hub.Register($"{App.Id}.play", Play);
 
         // Raccourcis clavier de YouTube, et ce qu'on affiche à l'écran du PC pour chacun
-        Shortcut("playpause", new("playpause", "Lecture / pause"), Keyboard.Key('K'));
-        Shortcut("back5", new(null, "secondes", Text: "−5"), Keyboard.Left);
-        Shortcut("forward5", new(null, "secondes", Text: "+5"), Keyboard.Right);
-        Shortcut("previous", new("previous", "Vidéo précédente"), Keyboard.Key('P'), Keyboard.Shift);
-        Shortcut("next", new("next", "Vidéo suivante"), Keyboard.Key('N'), Keyboard.Shift);
-        Shortcut("volume.up", new("volume-up", "Volume +"), Keyboard.Up); // volume du lecteur YouTube, pas celui du PC
-        Shortcut("volume.down", new("volume-down", "Volume −"), Keyboard.Down);
-        Shortcut("fullscreen", new("fullscreen", "Plein écran"), Keyboard.Key('F'));
-        Shortcut("cinema", new("cinema", "Mode cinéma"), Keyboard.Key('T'));
-        Shortcut("captions", new("captions", "Sous-titres"), Keyboard.Key('C'));
+        Shortcut("playpause", new("playpause", L.T("remote.playPause")), Keyboard.Key('K'));
+        Shortcut("back5", new(null, L.T("osd.seconds"), Text: "−5"), Keyboard.Left);
+        Shortcut("forward5", new(null, L.T("osd.seconds"), Text: "+5"), Keyboard.Right);
+        Shortcut("previous", new("previous", L.T("remote.previousVideo")), Keyboard.Key('P'), Keyboard.Shift);
+        Shortcut("next", new("next", L.T("remote.nextVideo")), Keyboard.Key('N'), Keyboard.Shift);
+        Shortcut("volume.up", new("volume-up", L.T("remote.volume") + " +"), Keyboard.Up); // volume du lecteur YouTube, pas celui du PC
+        Shortcut("volume.down", new("volume-down", L.T("remote.volume") + " −"), Keyboard.Down);
+        Shortcut("fullscreen", new("fullscreen", L.T("remote.fullscreen")), Keyboard.Key('F'));
+        Shortcut("cinema", new("cinema", L.T("remote.cinema")), Keyboard.Key('T'));
+        Shortcut("captions", new("captions", L.T("remote.captions")), Keyboard.Key('C'));
     }
 
     /// <summary>Titre d'une fenêtre ou d'un onglet YouTube (ex. « Ma vidéo - YouTube », « (3) YouTube »).</summary>
@@ -54,7 +54,7 @@ public sealed class YouTubeRemote
     {
         if (!YouTubeSearch.IsVideoId(videoId)) return; // on n'ouvre jamais une adresse venue d'ailleurs
         BrowserTabs.OpenInTab(IsYouTube, $"https://www.youtube.com/watch?v={videoId}");
-        ActionDone?.Invoke(new ActionFeedback("play", "Nouvelle vidéo", Color: App.Color));
+        ActionDone?.Invoke(new ActionFeedback("play", L.T("osd.newVideo"), Color: App.Color));
     }
 
     private void Shortcut(string name, ActionFeedback feedback, ushort key, params ushort[] modifiers) => _hub.Register($"{App.Id}.{name}", () =>
@@ -72,21 +72,21 @@ public sealed class YouTubeRemote
         title: App.Name,
         theme: App.Theme(),
         icon: App.Icon,
-        Ui.Search(App.Id, $"{App.Id}.play", "Rechercher sur YouTube"),
-        Ui.Group("Lecture", icon: "play",
-            Ui.Button("youtube.back5", "Reculer de 5 s", icon: "−5", repeat: true),
-            Ui.Button("youtube.playpause", "Lecture / pause", svg: "playpause"),
-            Ui.Button("youtube.forward5", "Avancer de 5 s", icon: "+5", repeat: true)),
+        Ui.Search(App.Id, $"{App.Id}.play", L.T("remote.searchOn", App.Name)),
+        Ui.Group(L.T("remote.playback"), icon: "play",
+            Ui.Button("youtube.back5", L.T("remote.back5"), icon: "−5", repeat: true),
+            Ui.Button("youtube.playpause", L.T("remote.playPause"), svg: "playpause"),
+            Ui.Button("youtube.forward5", L.T("remote.forward5"), icon: "+5", repeat: true)),
         Ui.Row(
-            Ui.Group("Vidéo", icon: "next",
-                Ui.Button("youtube.previous", "Vidéo précédente", svg: "previous"),
-                Ui.Button("youtube.next", "Vidéo suivante", svg: "next")),
-            Ui.Group("Volume", icon: "volume",
-                Ui.Button("youtube.volume.down", "Baisser le volume", icon: "−", repeat: true),
-                Ui.Button("youtube.volume.up", "Monter le volume", icon: "+", repeat: true))),
+            Ui.Group(L.T("remote.video"), icon: "next",
+                Ui.Button("youtube.previous", L.T("remote.previousVideo"), svg: "previous"),
+                Ui.Button("youtube.next", L.T("remote.nextVideo"), svg: "next")),
+            Ui.Group(L.T("remote.volume"), icon: "volume",
+                Ui.Button("youtube.volume.down", L.T("remote.volumeDown"), icon: "−", repeat: true),
+                Ui.Button("youtube.volume.up", L.T("remote.volumeUp"), icon: "+", repeat: true))),
         Ui.Row(
-            Ui.Button("youtube.fullscreen", "Plein écran", svg: "fullscreen", style: "tool"),
-            Ui.Button("youtube.cinema", "Mode cinéma", svg: "cinema", style: "tool"),
-            Ui.Button("youtube.captions", "Sous-titres", svg: "captions", style: "tool")),
-        Ui.Button("home", "Retour", svg: "back", style: "wide"));
+            Ui.Button("youtube.fullscreen", L.T("remote.fullscreen"), svg: "fullscreen", style: "tool"),
+            Ui.Button("youtube.cinema", L.T("remote.cinema"), svg: "cinema", style: "tool"),
+            Ui.Button("youtube.captions", L.T("remote.captions"), svg: "captions", style: "tool")),
+        Ui.Button("home", L.T("remote.back"), svg: "back", style: "wide"));
 }

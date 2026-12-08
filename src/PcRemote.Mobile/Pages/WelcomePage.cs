@@ -8,7 +8,7 @@ public sealed class WelcomePage : ContentPage
 		NavigationPage.SetHasNavigationBar(this, false);
 		BackgroundColor = Theme.Bg;
 
-		var scan = Theme.PrimaryButton("Scanner le QR code du PC");
+		var scan = Theme.PrimaryButton(L.T("scan"));
 		scan.Clicked += async (_, _) => await Navigation.PushAsync(new ScanPage());
 
 		var content = new VerticalStackLayout
@@ -22,7 +22,7 @@ public sealed class WelcomePage : ContentPage
 				new Label { Text = "PC Remote", FontSize = 30, FontFamily = "OpenSansSemibold", TextColor = Theme.Text, HorizontalTextAlignment = TextAlignment.Center },
 				new Label
 				{
-					Text = "Lance PC Remote sur ton ordinateur, puis scanne le QR code affiché dans sa fenêtre.",
+					Text = L.T("welcome"),
 					FontSize = 16, TextColor = Theme.Muted, HorizontalTextAlignment = TextAlignment.Center,
 				},
 			},
