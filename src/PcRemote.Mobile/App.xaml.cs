@@ -14,7 +14,7 @@ public partial class App : Application
 	protected override Window CreateWindow(IActivationState? activationState)
 	{
 		// Déjà associé à un PC : on va directement à la télécommande.
-		Page start = PairingStore.Load() is { } pc ? new RemotePage(pc) : new WelcomePage();
+		Page start = PairingStore.Last() is { } pc ? new RemotePage(pc) : new WelcomePage();
 		var window = new Window(new NavigationPage(start) { BarBackgroundColor = Theme.Bg });
 		window.Created += async (_, _) =>
 		{

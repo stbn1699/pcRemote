@@ -24,5 +24,15 @@
   "upToDate": "アプリは最新です（バージョン {0}）。",
   "updateTitle": "アップデートがあります",
   "updateText": "PC Remote {0} が利用可能です（現在 {1}）。今すぐインストールしますか？",
-  "update": "アップデート"
+  "update": "アップデート",
+  "switchPc": "PCを切り替える",
+  "myPcs": "マイPC",
+  "lastUsed": "前回使用",
+  "otherPcs": "ほかのPC",
+  "checking": "確認中…",
+  "online": "起動中・接続可能",
+  "offline": "応答なし",
+  "forgetPc": "このPCを削除",
+  "forgetConfirm": "{0} を削除しますか？もう一度使うにはQRコードを再スキャンする必要があります。",
+  "forget": "削除"
 }

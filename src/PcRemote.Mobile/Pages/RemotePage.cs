@@ -8,8 +8,6 @@ namespace PcRemote.Mobile.Pages;
 /// </summary>
 public sealed class RemotePage : ContentPage
 {
-	private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(3) };
-
 	private readonly PcInfo _pc;
 	private readonly WebView _web;
 	private readonly VerticalStackLayout _overlay;
@@ -36,8 +34,8 @@ public sealed class RemotePage : ContentPage
 		_detail = new Label { FontSize = 15, TextColor = Theme.Muted, HorizontalTextAlignment = TextAlignment.Center };
 		_retry = Theme.PrimaryButton(L.T("retry"));
 		_retry.Clicked += async (_, _) => await ConnectAsync();
-		_repair = Theme.SecondaryButton(L.T("pairOtherPc"));
-		_repair.Clicked += async (_, _) => await Navigation.PushAsync(new ScanPage());
+		_repair = Theme.SecondaryButton("");
+		_repair.Clicked += async (_, _) => await SwitchPcAsync();
 
 		_overlay = new VerticalStackLayout
 		{
@@ -66,7 +64,7 @@ public sealed class RemotePage : ContentPage
 		_retryLoop?.Cancel();
 		ShowConnecting();
 
-		if (await PingAsync())
+		if (await _pc.PingAsync())
 		{
 			_web.Source = _pc.RemoteUrl;
 			return;
@@ -80,17 +78,17 @@ public sealed class RemotePage : ContentPage
 			while (!loop.IsCancellationRequested)
 			{
 				await Task.Delay(4000, loop.Token);
-				if (await PingAsync()) { await ConnectAsync(); return; }
+				if (await _pc.PingAsync()) { await ConnectAsync(); return; }
 			}
 		}
 		catch (OperationCanceledException) { }
 	}
 
-	private async Task<bool> PingAsync()
-	{
-		try { return (await Http.GetStringAsync($"{_pc.BaseUrl}/ping")).Trim() == "pcremote"; }
-		catch { return false; }
-	}
+	/// <summary>Un seul PC connu : on en associe un autre. Sinon : la liste des PC déjà associés.</summary>
+	private static bool HasOtherPcs => PairingStore.All().Count > 1;
+
+	private Task SwitchPcAsync() =>
+		HasOtherPcs ? Navigation.PushAsync(new PcListPage(_pc)) : Navigation.PushAsync(new ScanPage());
 
 	private void ShowConnecting()
 	{
@@ -109,6 +107,7 @@ public sealed class RemotePage : ContentPage
 		_spinner.IsVisible = _spinner.IsRunning = false;
 		_title.Text = L.T("notResponding", _pc.Name);
 		_detail.Text = L.T("notRespondingDetail");
+		_repair.Text = L.T(HasOtherPcs ? "switchPc" : "pairOtherPc");
 		_retry.IsVisible = _repair.IsVisible = true;
 	}
 
@@ -136,14 +135,14 @@ public sealed class RemotePage : ContentPage
 		switch (new Uri(e.Url).Host)
 		{
 			case "unpaired":
-				PairingStore.Clear();
+				PairingStore.Forget(_pc);
 				Nav.ResetTo(new WelcomePage(L.T("codeChanged")));
 				break;
 
 			case "menu":
 				var choice = await DisplayActionSheetAsync($"{_pc.Name} · app v{AppUpdater.CurrentVersion}", L.T("cancel"), null,
-					L.T("pairOtherPc"), L.T("reload"), L.T("checkUpdates"));
-				if (choice == L.T("pairOtherPc")) await Navigation.PushAsync(new ScanPage());
+					L.T("switchPc"), L.T("reload"), L.T("checkUpdates"));
+				if (choice == L.T("switchPc")) await Navigation.PushAsync(new PcListPage(_pc));
 				else if (choice == L.T("reload")) { _loaded = false; await ConnectAsync(); }
 				else if (choice == L.T("checkUpdates")) await App.OfferUpdateAsync(silentIfUpToDate: false);
 				break;

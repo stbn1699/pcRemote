@@ -24,5 +24,15 @@
   "upToDate": "应用已是最新版本（{0}）。",
   "updateTitle": "有可用更新",
   "updateText": "PC Remote {0} 已推出（当前为 {1}）。现在安装吗？",
-  "update": "更新"
+  "update": "更新",
+  "switchPc": "切换电脑",
+  "myPcs": "我的电脑",
+  "lastUsed": "上次使用",
+  "otherPcs": "其他电脑",
+  "checking": "正在检查…",
+  "online": "已开启，可连接",
+  "offline": "无响应",
+  "forgetPc": "忘记此电脑",
+  "forgetConfirm": "忘记 {0}？之后需要重新扫描它的二维码才能再次使用。",
+  "forget": "忘记"
 }

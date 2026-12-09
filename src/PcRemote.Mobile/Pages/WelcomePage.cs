@@ -1,3 +1,5 @@
+using PcRemote.Mobile.Services;
+
 namespace PcRemote.Mobile.Pages;
 
 /// <summary>Écran d'accueil quand aucun PC n'est associé.</summary>
@@ -38,6 +40,14 @@ public sealed class WelcomePage : ContentPage
 
 		content.Children.Add(new BoxView { HeightRequest = 8, Color = Colors.Transparent });
 		content.Children.Add(scan);
+
+		// Le PC qui a changé de code a été oublié, mais les autres PC associés restent accessibles.
+		if (PairingStore.All().Count > 0)
+		{
+			var choose = Theme.SecondaryButton(L.T("switchPc"));
+			choose.Clicked += async (_, _) => await Navigation.PushAsync(new PcListPage());
+			content.Children.Add(choose);
+		}
 		Content = content;
 	}
 }

@@ -24,5 +24,15 @@
   "upToDate": "L'app est à jour (version {0}).",
   "updateTitle": "Mise à jour disponible",
   "updateText": "PC Remote {0} est disponible (tu as la {1}). L'installer maintenant ?",
-  "update": "Mettre à jour"
+  "update": "Mettre à jour",
+  "switchPc": "Changer de PC",
+  "myPcs": "Mes PC",
+  "lastUsed": "Dernier utilisé",
+  "otherPcs": "Autres PC",
+  "checking": "Vérification…",
+  "online": "Allumé, prêt",
+  "offline": "Ne répond pas",
+  "forgetPc": "Oublier ce PC",
+  "forgetConfirm": "Oublier {0} ? Il faudra rescanner son QR code pour le retrouver.",
+  "forget": "Oublier"
 }

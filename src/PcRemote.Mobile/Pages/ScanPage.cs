@@ -88,7 +88,7 @@ public sealed class ScanPage : ContentPage
 			_done = true;
 			_reader.IsDetecting = false;
 			try { HapticFeedback.Default.Perform(HapticFeedbackType.Click); } catch { }
-			PairingStore.Save(pc);
+			PairingStore.Use(pc);
 			Nav.ResetTo(new RemotePage(pc));
 		});
 	}
