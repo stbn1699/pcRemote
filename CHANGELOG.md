@@ -3,6 +3,16 @@
 Toutes les nouveautés de PC Remote, version par version.
 L'app PC et l'app Android se mettent à jour d'elles-mêmes quand une nouvelle version sort.
 
+## 1.9.0 — Plusieurs PC
+
+L'appli Android se souvient de tous les PC que tu as associés : un QR code scanné une fois suffit.
+
+- **Changer de PC** : nouvelle ligne dans le menu ⋯ de la télécommande. Elle ouvre la liste de tes PC, le dernier utilisé en haut, et montre lesquels sont allumés. Un appui et tu passes sur sa télécommande.
+- **Version normale et version dev** de PC Remote apparaissent comme deux PC : tu passes de l'une à l'autre sans rescanner.
+- **Oublier un PC** : la croix à côté de son nom.
+- **Si le PC ne répond pas**, l'écran d'erreur propose de passer sur un autre PC.
+- Le PC déjà associé est conservé à la mise à jour.
+
 ## 1.8.0 — Dans ta langue
 
 PC Remote parle maintenant 10 langues : français, anglais, espagnol, portugais, italien, allemand, russe, arabe, japonais et chinois.

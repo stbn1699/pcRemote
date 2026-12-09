@@ -30,6 +30,8 @@
  "f.trackpad.p": "Un panel táctil de verdad: clic, doble clic, clic derecho con dos dedos, desplazamiento, arrastrar y soltar. Con una rueda debajo.",
  "f.ready.t": "Siempre listo",
  "f.ready.p": "PC Remote se inicia con Windows y espera discretamente junto al reloj. Sacas el móvil y ya está conectado.",
+ "f.pcs.t": "Varios PC",
+ "f.pcs.p": "PC del salón, PC del despacho: escanea su código QR una sola vez y luego pasa de uno a otro desde el menú de la app. Ves enseguida cuáles están encendidos.",
  "f.updates.t": "Actualizaciones automáticas",
  "f.updates.p": "¿Una nueva versión? Un clic y está instalada. La mayoría de las novedades llegan sin tocar siquiera el móvil.",
  "f.search.t": "Búsqueda",

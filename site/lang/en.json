@@ -30,6 +30,8 @@
  "f.trackpad.p": "A real touchpad: click, double-click, two-finger right-click, scrolling, drag and drop. With a scroll wheel underneath.",
  "f.ready.t": "Always ready",
  "f.ready.p": "PC Remote starts with Windows and waits quietly next to the clock. Take out your phone, it's connected.",
+ "f.pcs.t": "Several PCs",
+ "f.pcs.p": "Living room PC, office PC: scan each one's QR code once, then switch from one to the other in the app's menu. You can see right away which ones are on.",
  "f.updates.t": "Automatic updates",
  "f.updates.p": "A new version? One click and it's installed. Most new features arrive without even touching your phone.",
  "f.search.t": "Search",
